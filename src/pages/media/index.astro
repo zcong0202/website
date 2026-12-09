@@ -1,0 +1,12 @@
+---
+import Base from '../../layouts/Base.astro';
+import { films } from '../../data/films.js';
+---
+<Base title="Media">
+  <h1>Media</h1>
+  <ul class="pubs">
+    {films.map((f) => (
+      <li><a href={`/media/${f.slug}/`}>{f.title}</a>{f.year && <span class="meta"> · {f.year}</span>}</li>
+    ))}
+  </ul>
+</Base>
