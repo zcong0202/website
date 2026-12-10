@@ -8,7 +8,7 @@ const { name, title, caption, mb } = Astro.props;
   <div class="pc__stage">
     <canvas class="pc__canvas" aria-label={`${title}: 3D point cloud, drag to rotate`}></canvas>
     <button type="button" class="pc__load">Load 3D model <span>({mb} MB)</span></button>
-    <p class="pc__hint" hidden>Drag to rotate · scroll or pinch to zoom · right-drag to pan</p>
+    <p class="pc__hint" hidden><span class="pc__hint--mouse">Drag to rotate · scroll to zoom · right-drag to pan</span><span class="pc__hint--touch">Drag to rotate · pinch to zoom · two-finger drag to pan</span></p>
   </div>
   <figcaption><strong>{title}</strong>{caption && <> {caption}</>}</figcaption>
 </figure>

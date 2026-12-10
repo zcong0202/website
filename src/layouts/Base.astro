@@ -53,7 +53,8 @@ const nav = [
           ))}
         </a>
         <span class="line" aria-hidden="true"></span>
-        <nav>
+        <button class="navbtn" type="button" aria-expanded="false" aria-controls="siteNav">Menu</button>
+        <nav id="siteNav">
           {nav.map((item) => (
             <a href={item.href} aria-current={path === item.href.replace(/\/$/, '') ? 'page' : undefined}>{item.label}</a>
           ))}
@@ -99,6 +100,16 @@ const nav = [
         <span>© {new Date().getFullYear()} Cong Zheng</span>
       </div>
     </footer>
+    <script>
+      // Phone menu (user 2026-12-11: different interaction on phone and desktop). Desktop shows the nav inline.
+      const navBtn = document.querySelector<HTMLButtonElement>('header.site .navbtn');
+      navBtn?.addEventListener('click', () => {
+        const open = navBtn.getAttribute('aria-expanded') !== 'true';
+        navBtn.setAttribute('aria-expanded', String(open));
+        navBtn.textContent = open ? 'Close' : 'Menu';
+        document.querySelector('header.site')?.classList.toggle('navopen', open);
+      });
+    </script>
     <script>
       // Header name: on hover the letters spin through glyphs (cyber style), then all but C and Z
       // fold away, leaving "CZ". Leaving the name spells it out again.

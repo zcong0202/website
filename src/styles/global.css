@@ -430,3 +430,34 @@ footer.site .footbar { display: flex; justify-content: flex-end; align-items: ce
 @media (max-width: 899px) { .pubdetail { order: 0; } }
 .pubdetail .pubabs { margin: .9rem 0 0; font-size: .86rem; line-height: 1.6; color: rgba(236,235,230,.78); max-width: 46rem; }
 .pubdetail .pubabs span { display: block; font: 500 .7rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: .3rem; }
+
+/* ---- Phone vs desktop interaction (user 2026-12-11) ----
+   Desktop (mouse): hover reveals, inline nav, wheel zoom.
+   Phone/tablet (touch, no hover): Menu button, everything a hover would reveal is shown, taps only. */
+header.site .navbtn { display: none; }
+@media (max-width: 760px) {
+  header.site .wrap { flex-wrap: wrap; }
+  header.site .line { display: none; }
+  header.site .navbtn { display: inline-block; margin-left: auto; background: none; border: 1px solid var(--rule); color: var(--text); font: 500 .8rem var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: .45rem .8rem; border-radius: 2px; cursor: pointer; }
+  header.site nav { display: none; flex-basis: 100%; flex-direction: column; gap: 0; padding-top: .5rem; }
+  header.site.navopen nav { display: flex; }
+  header.site nav a { padding: .7rem 0; border-top: 1px solid var(--rule); font-size: 1.05rem; color: var(--text); }
+}
+.pc__hint--touch { display: none; }
+@media (hover: none) {
+  .pc__hint--mouse { display: none; }
+  .pc__hint--touch { display: inline; }
+  .story__hint { opacity: 1; }
+  .pstrip .qcard__img img { filter: none; }
+  .pubstack .pubstack__cover, .pubstack .pubstack__page, .pubfig img { opacity: 1; }
+  .tile:hover img, .qcard:hover img { transform: none; }
+  .cover__city, .vt, header.site nav a, .chip { -webkit-tap-highlight-color: transparent; }
+}
+@media (max-width: 760px) {
+  /* Cover on phone: place line wraps inside the margins; city tabs are one swipeable row */
+  .cover__place { left: 1rem; right: 1rem; font-size: .72rem; line-height: 1.4; }
+  .cover__cities { left: 1rem; right: 1rem; top: 3.6rem; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+  .cover__cities::-webkit-scrollbar { display: none; }
+  .cover__city { flex: none; font-size: .66rem; letter-spacing: .02em; padding: .4rem .32rem; }
+  .cover__cities { gap: .1rem; }
+}
