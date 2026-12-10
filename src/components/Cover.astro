@@ -6,6 +6,7 @@
 //   Copernicus DEM GLO-30 and OpenStreetMap (attribution shown on the cover).
 // Name: CONG ZHENG spelled in with a split-flap effect; C and Z in their own colour.
 // Reduced motion: no flap, no zoom; the cities still alternate.
+import { siteLetter } from '../data/web-projects.js'; // website letters: GeoAI = A, book A/B/C become B/C/D (user 2026-12-11)
 import { projects } from '../data/projects.js';
 import { publications } from '../data/publications.js';
 const CITY_ORDER = ['chifeng', 'chicago', 'boston', 'shanghai', 'jeddah'];
@@ -14,7 +15,7 @@ const CITY_ORDER = ['chifeng', 'chicago', 'boston', 'shanghai', 'jeddah'];
 // Rule: where the work was done (place or institution). Chifeng: the user's riding video (2026-12-11),
 // source: phone video, original archived locally in _sources/cover/ (not in the repo), encoded to /cover/chifeng-riding.mp4.
 // Shanghai = THLA projects: [推断] THLA's office is in Shanghai; to confirm with the user.
-const byProj = (f: (p: any) => boolean) => projects.filter(f).map((p: any) => ({ href: `/projects/${p.slug}/`, title: p.title, meta: `${p.code} · ${p.info.Year}` }));
+const byProj = (f: (p: any) => boolean) => projects.filter(f).map((p: any) => ({ href: `/projects/${p.slug}/`, title: p.title, meta: `${siteLetter(p.code[0])}${p.code.slice(1)} · ${p.info.Year}` }));
 const CITY_LINKS: Record<string, { name: string; items: { href: string; title: string; meta: string }[] }> = {
   chifeng: { name: 'Chifeng', items: [] },
   chicago: { name: 'Chicago', items: byProj((p) => /Chicago/.test(p.info.Place)) },
