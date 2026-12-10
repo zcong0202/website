@@ -1,0 +1,16 @@
+---
+import { projects } from '../data/projects.js';
+---
+<ul class="grid strip">
+  {projects.map((p) => (
+    <li>
+      <a class="tile" href={`/projects/${p.slug}/`}>
+        <span class="thumb"><img src={`/projects/${p.slug}/thumb.jpg`} alt="" loading="lazy" width="960" height="720" /></span>
+        <span class="cap">
+          <span class="t">{p.title}</span>
+          <span class="y">{p.info.Year}</span>
+        </span>
+      </a>
+    </li>
+  ))}
+</ul>

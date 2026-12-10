@@ -1,0 +1,61 @@
+---
+// Drag-to-look 360-degree photo (equirectangular image on the inside of a sphere, three.js).
+// The viewer starts when it scrolls into view; three.js is loaded only then.
+interface Props { src: string; title: string; caption?: string; yaw?: number; }
+const { src, title, caption, yaw = 0 } = Astro.props;
+---
+<figure class="pano" data-src={src} data-yaw={yaw}>
+  <div class="pano__stage" tabindex="0" aria-label={`${title} 360-degree photo: drag or use arrow keys to look around`}>
+    <p class="pano__hint">Drag to look around · scroll to zoom</p>
+  </div>
+  <figcaption><b>{title}</b> {caption}</figcaption>
+</figure>
+
+<script>
+  const start = async (fig: HTMLElement) => {
+    const THREE = await import('three');
+    const stage = fig.querySelector<HTMLElement>('.pano__stage')!;
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+    stage.prepend(renderer.domElement);
+    const scene = new THREE.Scene();
+    const cam = new THREE.PerspectiveCamera(75, 1, 0.1, 100);
+    const geo = new THREE.SphereGeometry(50, 64, 32); geo.scale(-1, 1, 1);
+    const tex = await new THREE.TextureLoader().loadAsync(fig.dataset.src!);
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    scene.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex })));
+    let lon = Number(fig.dataset.yaw), lat = 0, fov = 75, drag = false, px = 0, py = 0, auto = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const resize = () => { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+    new ResizeObserver(resize).observe(stage); resize();
+    stage.addEventListener('pointerdown', (e) => { drag = true; auto = false; px = e.clientX; py = e.clientY; stage.setPointerCapture(e.pointerId); stage.classList.add('used'); });
+    stage.addEventListener('pointermove', (e) => { if (!drag) return; const k = fov / stage.clientHeight; lon -= (e.clientX - px) * k; lat += (e.clientY - py) * k; px = e.clientX; py = e.clientY; });
+    stage.addEventListener('pointerup', () => (drag = false));
+    stage.addEventListener('wheel', (e) => { e.preventDefault(); fov = Math.max(35, Math.min(90, fov + e.deltaY * 0.04)); cam.fov = fov; cam.updateProjectionMatrix(); stage.classList.add('used'); }, { passive: false });
+    stage.addEventListener('keydown', (e) => { const d: Record<string, [number, number]> = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, 5], ArrowDown: [0, -5] }; if (d[e.key]) { e.preventDefault(); auto = false; lon += d[e.key][0]; lat += d[e.key][1]; } });
+    let visible = true;
+    new IntersectionObserver(([en]) => (visible = en.isIntersecting)).observe(stage);
+    const loop = () => {
+      requestAnimationFrame(loop); if (!visible) return;
+      if (auto) lon += 0.03;
+      lat = Math.max(-85, Math.min(85, lat));
+      const phi = THREE.MathUtils.degToRad(90 - lat), th = THREE.MathUtils.degToRad(lon);
+      cam.lookAt(Math.sin(phi) * Math.cos(th), Math.cos(phi), Math.sin(phi) * Math.sin(th));
+      renderer.render(scene, cam);
+    };
+    loop();
+  };
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); start(e.target as HTMLElement); } }), { rootMargin: '200px' });
+  document.querySelectorAll('.pano').forEach((f) => io.observe(f));
+</script>
+
+<style>
+  .pano { margin: 0; }
+  .pano__stage { position: relative; aspect-ratio: 16 / 9; background: #0e0e0e; cursor: grab; touch-action: none; overflow: hidden; outline: none; }
+  .pano__stage:active { cursor: grabbing; }
+  .pano__stage:focus-visible { box-shadow: 0 0 0 2px #ff5a36; }
+  .pano__stage :global(canvas) { display: block; width: 100%; height: 100%; }
+  .pano__hint { position: absolute; left: .9rem; bottom: .7rem; margin: 0; font: 400 .72rem var(--mono); color: #fff; background: rgba(0,0,0,.5); padding: .3rem .55rem; pointer-events: none; transition: opacity .4s; }
+  .pano__stage.used .pano__hint { opacity: 0; }
+  .pano figcaption { margin-top: .6rem; font-size: .9rem; line-height: 1.45; color: var(--muted); }
+  .pano figcaption b { color: var(--text); font-weight: 600; margin-right: .4em; }
+</style>

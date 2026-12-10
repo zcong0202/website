@@ -1,0 +1,35 @@
+---
+// Posts: presentations and events, on their own page (user 2026-12-11: "PUBLICATION 和posts 分两个页面").
+// Moved from the Publications page; anchors (#<talk id>) unchanged.
+import Base from '../layouts/Base.astro';
+import { talks } from '../data/talks.js';
+import { black } from '../data/site.js';
+const fmtDate = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const list = [...talks].sort((a, b) => b.date.localeCompare(a.date));
+---
+<Base title="Posts" description="Presentations and events by Cong Zheng." wide theme={black}>
+  <div class="pubpage">
+    <h1>Posts</h1>
+    <p class="meta">Presentations and events</p>
+    <ol class="cards talks">
+      {list.map((t) => (
+        <li class="card" id={t.id}>
+          <div class="tags">
+            <span class="badge">{t.kind}</span>
+            <span class="yr">{fmtDate(t.date)}</span>
+          </div>
+          <h2><a href={t.url} target="_blank" rel="noopener">{t.title}</a></h2>
+          <p class="venue"><em>{t.event}</em>, {t.place}{t.session ? ` · ${t.session}` : ''}</p>
+          <p class="links"><a href={t.url} target="_blank" rel="noopener">{t.linkLabel ?? 'Programme ↗'}</a>{t.paper && <> · <a href={t.paper.href}>{t.paper.label}</a></>}{t.exp && <> · <a href={`/cv/#${t.exp.id}`}>Experience: {t.exp.label} →</a></>}</p>
+          {t.images.length > 0 && (
+            <div class="talkimgs">
+              {t.images.map((im) => (
+                <figure>{im.href ? <a href={im.href} target="_blank" rel="noopener"><img src={im.src} alt={im.alt} loading="lazy" /></a> : <img src={im.src} alt={im.alt} loading="lazy" />}{im.credit && <figcaption>{im.credit}</figcaption>}</figure>
+              ))}
+            </div>
+          )}
+        </li>
+      ))}
+    </ol>
+  </div>
+</Base>

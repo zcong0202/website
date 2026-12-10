@@ -1,0 +1,29 @@
+---
+// All projects, grouped A/B/C as in the book (user 2026-12-11: "projects 缺一个all").
+import Base from '../../layouts/Base.astro';
+import { projects, sections } from '../../data/projects.js';
+import { black } from '../../data/site.js';
+
+const groups = Object.entries(sections).map(([letter, name]) => ({
+  letter, name, items: projects.filter((p) => p.code.startsWith(letter)),
+})).filter((g) => g.items.length);
+---
+<Base title="Projects" wide theme={black}>
+  <h1 class="section">Projects</h1>
+  {groups.map((g) => (
+    <section class="pgroup">
+      <h2 class="pgroup__h"><span class="l">{g.letter}</span> {g.name}</h2>
+      <ul class="pgrid">
+        {g.items.map((p) => (
+          <li>
+            <a class="qcard" href={`/projects/${p.slug}/`}>
+              <span class="qcard__img"><img src={`/projects/${p.slug}/thumb.jpg`} alt="" loading="lazy" width="960" height="720" /></span>
+              <span class="qcard__t">{p.title} <span class="y">{p.info.Year}</span></span>
+              <span class="qcard__q">{/[;:]$/.test(p.subtitle[0]) ? p.subtitle.join(' ') : p.subtitle[0]}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</Base>

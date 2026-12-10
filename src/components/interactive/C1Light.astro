@@ -1,0 +1,391 @@
+---
+// C1 Breathing Light (Harvard GSD 2018): a live simulation of the LED strip under the bench.
+// The light logic is a line-by-line port of the project's Arduino loop() (Code.jpg in the
+// project's original assets). See _notes/scripts/interactive_c1_light/README.md.
+// Usage: <C1Light />  (no props). Self-contained; several instances per page are fine.
+const N = 75;
+const leds = Array.from({ length: N }, (_, i) => i);
+---
+<figure class="c1l" data-c1light>
+  <div class="c1l-head">
+    <p class="c1l-kicker">Try it: the strip under the bench</p>
+    <p class="c1l-clock" aria-hidden="true"><span data-elapsed>0:00</span> <span class="c1l-muted">elapsed</span></p>
+  </div>
+
+  <div class="c1l-stage">
+    <div class="c1l-sensor c1l-s1">
+      <span class="c1l-dot c1l-dot1" aria-hidden="true"></span>
+      <span><strong>Sensor 1</strong><br />Pin A0</span>
+      <span class="c1l-state" data-state1>Clear</span>
+    </div>
+
+    <div class="c1l-band">
+      <div class="c1l-strip" role="img" aria-label="LED strip, 75 lights" data-strip>
+        {leds.map((i) => <span class="c1l-led" data-i={i}></span>)}
+      </div>
+      <svg class="c1l-bench" viewBox="0 0 750 46" preserveAspectRatio="none" aria-hidden="true">
+        <rect class="c1l-seat" data-seat1 x="6" y="4" width="364" height="10" rx="2" />
+        <rect class="c1l-seat" data-seat2 x="380" y="4" width="364" height="10" rx="2" />
+        <line x1="2" y1="18" x2="748" y2="18" />
+        <line x1="60" y1="18" x2="60" y2="44" />
+        <line x1="375" y1="18" x2="375" y2="44" />
+        <line x1="690" y1="18" x2="690" y2="44" />
+        <line x1="0" y1="45" x2="750" y2="45" class="c1l-ground" />
+      </svg>
+    </div>
+
+    <div class="c1l-sensor c1l-s2">
+      <span class="c1l-dot c1l-dot2" aria-hidden="true"></span>
+      <span><strong>Sensor 2</strong><br />Pin A1</span>
+      <span class="c1l-state" data-state2>Clear</span>
+    </div>
+  </div>
+
+  <div class="c1l-controls">
+    <div class="c1l-group" role="group" aria-label="Seats">
+      <button type="button" class="c1l-btn c1l-sit1" data-sit="1" aria-pressed="false">Sit on seat 1 <kbd>1</kbd></button>
+      <button type="button" class="c1l-btn c1l-sit2" data-sit="2" aria-pressed="false">Sit on seat 2 <kbd>2</kbd></button>
+    </div>
+    <div class="c1l-group" role="group" aria-label="Time speed">
+      <span class="c1l-muted c1l-lab">Speed</span>
+      <button type="button" class="c1l-btn c1l-sm" data-speed="1" aria-pressed="true">1×</button>
+      <button type="button" class="c1l-btn c1l-sm" data-speed="10" aria-pressed="false">10×</button>
+      <button type="button" class="c1l-btn c1l-sm" data-speed="30" aria-pressed="false">30×</button>
+    </div>
+    <div class="c1l-group">
+      <button type="button" class="c1l-btn c1l-sm" data-pause aria-pressed="false">Pause</button>
+      <button type="button" class="c1l-btn c1l-sm" data-step>Step 2 s</button>
+      <button type="button" class="c1l-btn c1l-sm" data-demo>Play the sequence</button>
+      <button type="button" class="c1l-btn c1l-sm" data-reset>Reset</button>
+    </div>
+  </div>
+
+  <ul class="c1l-legend">
+    <li><span class="c1l-sw" style="background:rgb(230,210,80)"></span>Sensor 1 color</li>
+    <li><span class="c1l-sw" style="background:rgb(0,0,255)"></span>Sensor 2 color</li>
+    <li><span class="c1l-sw" style="background:rgb(35,155,85)"></span>Overlap: one space shared by two</li>
+  </ul>
+
+  <figcaption class="c1l-cap">
+    Cover a sensor and your color grows from your end, a light every 2 s. Leave, and it shrinks back.
+    Where the two lights meet, the overlap makes a new color. 75 NeoPixels under the bench · one light
+    every 2 s · a full strip in about 2.5 min. Keys: 1 and 2 toggle the seats.
+  </figcaption>
+  <p class="c1l-sr" aria-live="polite" data-live></p>
+</figure>
+
+<style>
+  .c1l {
+    margin: 2rem 0;
+    padding: 1.1rem 1.2rem 1rem;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    color: var(--text);
+    background: color-mix(in srgb, #000 35%, transparent);
+  }
+  .c1l-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: 0.8rem; }
+  .c1l-kicker { margin: 0; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .c1l-clock { margin: 0; font-variant-numeric: tabular-nums; font-size: 0.95rem; }
+  .c1l-muted { color: var(--muted); }
+
+  .c1l-stage { display: grid; grid-template-columns: auto 1fr auto; gap: 0.8rem; align-items: center; }
+  .c1l-sensor { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; font-size: 0.72rem; line-height: 1.25; text-align: center; color: var(--muted); min-width: 4.6rem; }
+  .c1l-sensor strong { color: var(--text); font-weight: 600; }
+  .c1l-dot { width: 0.9rem; height: 0.9rem; border-radius: 50%; border: 1px solid var(--rule); opacity: 0.35; transition: opacity 0.3s, box-shadow 0.3s; }
+  .c1l-dot1 { background: rgb(230,210,80); }
+  .c1l-dot2 { background: rgb(0,0,255); }
+  .c1l-dot.on { opacity: 1; }
+  .c1l-dot1.on { box-shadow: 0 0 10px rgb(230,210,80); }
+  .c1l-dot2.on { box-shadow: 0 0 10px rgb(60,60,255); }
+  .c1l-state { font-variant-numeric: tabular-nums; color: var(--text); }
+
+  .c1l-band { background: #05070c; border-radius: 3px; padding: 0.7rem 0.6rem 0.3rem; min-width: 0; }
+  .c1l-strip { display: flex; gap: 2px; align-items: center; }
+  .c1l-led {
+    flex: 1 1 0; min-width: 0; aspect-ratio: 1; max-width: 12px; border-radius: 50%;
+    background: #141821; box-shadow: inset 0 0 0 1px #222836;
+    transition: background-color 0.45s ease, box-shadow 0.45s ease;
+  }
+  .c1l-led.lit {
+    background: radial-gradient(circle at 50% 45%, #fff 0 12%, var(--c) 55%);
+    box-shadow: 0 0 4px 1px var(--c), 0 0 10px 2px color-mix(in srgb, var(--c) 55%, transparent);
+  }
+  .c1l-bench { display: block; width: 100%; height: 34px; margin-top: 0.45rem; }
+  .c1l-bench line { stroke: var(--muted); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+  .c1l-bench .c1l-ground { stroke: var(--rule); }
+  .c1l-seat { fill: none; stroke: var(--muted); stroke-width: 1; vector-effect: non-scaling-stroke; stroke-dasharray: 4 3; transition: fill 0.3s; }
+  .c1l-seat.on { stroke-dasharray: none; fill: color-mix(in srgb, var(--text) 18%, transparent); }
+
+  .c1l-controls { display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; margin-top: 0.9rem; align-items: center; }
+  .c1l-group { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+  .c1l-lab { font-size: 0.78rem; margin-right: 0.1rem; }
+  .c1l-btn {
+    font: inherit; font-size: 0.85rem; color: var(--text); background: transparent;
+    border: 1px solid var(--rule); border-radius: 3px; padding: 0.4rem 0.7rem; cursor: pointer;
+  }
+  .c1l-btn.c1l-sm { font-size: 0.78rem; padding: 0.3rem 0.55rem; }
+  .c1l-btn:hover { border-color: var(--muted); }
+  .c1l-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .c1l-btn[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+  .c1l-sit1[aria-pressed="true"] { border-color: rgb(230,210,80); background: rgba(230,210,80,0.16); }
+  .c1l-sit2[aria-pressed="true"] { border-color: rgb(90,90,255); background: rgba(0,0,255,0.22); }
+  .c1l-btn kbd { font: inherit; font-size: 0.7rem; color: var(--muted); border: 1px solid var(--rule); border-radius: 2px; padding: 0 0.25rem; margin-left: 0.3rem; }
+
+  .c1l-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; margin: 0.8rem 0 0; padding: 0; font-size: 0.75rem; color: var(--muted); }
+  .c1l-sw { display: inline-block; width: 0.65rem; height: 0.65rem; border-radius: 50%; margin-right: 0.4rem; vertical-align: -0.05rem; }
+  .c1l-cap { margin-top: 0.7rem; font-size: 0.8rem; line-height: 1.45; color: var(--muted); }
+  .c1l-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: -1px; }
+
+  @media (max-width: 640px) {
+    .c1l-stage { grid-template-columns: 1fr 1fr; }
+    .c1l-band { grid-column: 1 / -1; order: -1; }
+    .c1l-strip { gap: 1px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .c1l-led, .c1l-dot, .c1l-seat { transition: none; }
+  }
+</style>
+
+<script>
+  // ---- Faithful port of the Arduino loop() in Code.jpg (Breathing Light, GSD 2018) ----
+  // Everything in this block was legible in the code image:
+  //   NUMPIXELS 75, Threshold = 10 (analogRead < 10 => sensor covered => flag = 1),
+  //   delayval = 2000 ms per loop, cnt1 counts from the left end, cnt2 from the right end,
+  //   reverse_cnt2 = (NUMPIXELS - 1) - cnt2, colors Color(230,210,80) for sensor 1,
+  //   Color(0,0,255) for sensor 2, Color(35,155,85) where the two overlap.
+  // The site models "sit" as "sensor covered"; it does not simulate raw photoresistor values.
+  const N = 75;
+  const TICK_MS = 2000;
+  const Y: RGB = [230, 210, 80];
+  const B: RGB = [0, 0, 255];
+  const G: RGB = [35, 155, 85];
+  const OFF: RGB = [0, 0, 0];
+  type RGB = [number, number, number];
+  interface Sim { px: RGB[]; cnt1: number; cnt2: number; flag1: number; flag2: number }
+
+  function newSim(): Sim {
+    return { px: Array.from({ length: N }, () => OFF), cnt1: 0, cnt2: 0, flag1: 0, flag2: 0 };
+  }
+
+  // One pass of loop() after the sensors have set flag1 / flag2. Same branch order and the same
+  // quirks as the sketch (counters cap at NUMPIXELS - 1; a leaving light clears one pixel per tick).
+  function loopOnce(s: Sim) {
+    const set = (i: number, c: RGB) => { if (i >= 0 && i < N) s.px[i] = c; };
+    const rc2 = (N - 1) - s.cnt2;
+    if (s.flag1 === 1 && s.flag2 === 1) { // both sit: add 1 & 2
+      if (s.cnt1 < rc2) { // no overlap
+        set(s.cnt1, Y); if (s.cnt1 < N - 1) s.cnt1 += 1;
+        set(rc2, B); if (s.cnt2 < N - 1) s.cnt2 += 1;
+      } else { // overlap
+        if (s.cnt1 < N) { set(s.cnt1, G); if (s.cnt1 < N - 1) s.cnt1 += 1; }
+        if (s.cnt2 < N) { set(rc2, G); if (s.cnt2 < N - 1) s.cnt2 += 1; }
+      }
+    } else if (s.flag1 === 1 && s.flag2 === 0) { // only 1 sits: add 1, minus 2
+      if (s.cnt1 < rc2) {
+        set(s.cnt1, Y); if (s.cnt1 < N - 1) s.cnt1 += 1;
+        set(rc2, OFF); if (s.cnt2 > 0) s.cnt2 -= 1;
+      } else {
+        if (s.cnt1 < N) { set(s.cnt1, G); if (s.cnt1 < N - 1) s.cnt1 += 1; }
+        if (s.cnt2 < N) { set(rc2, Y); if (s.cnt2 > 0) s.cnt2 -= 1; }
+      }
+    } else if (s.flag1 === 0 && s.flag2 === 1) { // only 2 sits: add 2, minus 1
+      if (s.cnt1 < rc2) {
+        set(s.cnt1, OFF); if (s.cnt1 > 0) s.cnt1 -= 1;
+        set(rc2, B); if (s.cnt2 < N - 1) s.cnt2 += 1;
+      } else {
+        if (s.cnt1 < N) { set(s.cnt1, B); if (s.cnt1 > 0) s.cnt1 -= 1; }
+        if (s.cnt2 < N) { set(rc2, G); if (s.cnt2 < N - 1) s.cnt2 += 1; }
+      }
+    } else { // no one sits: minus 1 & 2
+      if (s.cnt1 < rc2) {
+        set(s.cnt1, OFF); if (s.cnt1 > 0) s.cnt1 -= 1;
+        set(rc2, OFF); if (s.cnt2 > 0) s.cnt2 -= 1;
+      } else {
+        if (s.cnt1 < N) { set(s.cnt1, B); if (s.cnt1 > 0) s.cnt1 -= 1; }
+        if (s.cnt2 < N) {
+          if (s.cnt1 >= rc2) set(rc2, Y); // if still overlap
+          else set(rc2, OFF);
+          if (s.cnt2 > 0) s.cnt2 -= 1;
+        }
+      }
+    }
+  }
+  // ---- end of port ----
+
+  // Illustrative replay of the states shown in the book (no one there; sensor 1 covered;
+  // sensor 2 covered 30 s later; lights meet; sensor 1 clear; then sensor 2 clear).
+  // Sensor 2 joins at 40 s (the book's "sensor 1 covered, 40 s" state); the lights then meet at
+  // about 94 s. The leave times (120 s, 160 s) are chosen for the demo, not taken from the book.
+  const DEMO: [number, 1 | 2, boolean][] = [
+    [0, 1, true], [40, 2, true], [120, 1, false], [160, 2, false],
+  ];
+
+  const fmt = (sec: number) => {
+    const s = Math.floor(sec);
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  };
+  const same = (a: RGB, b: RGB) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+
+  function init(root: HTMLElement) {
+    const leds = Array.from(root.querySelectorAll<HTMLElement>('.c1l-led'));
+    const q = <T extends Element>(sel: string) => root.querySelector<T>(sel)!;
+    const elapsedEl = q<HTMLElement>('[data-elapsed]');
+    const live = q<HTMLElement>('[data-live]');
+    const sitBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-sit]'));
+    const speedBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-speed]'));
+    const pauseBtn = q<HTMLButtonElement>('[data-pause]');
+    const stateEl = [q<HTMLElement>('[data-state1]'), q<HTMLElement>('[data-state2]')];
+    const dots = [q<HTMLElement>('.c1l-dot1'), q<HTMLElement>('.c1l-dot2')];
+    const seats = [q<SVGElement>('[data-seat1]'), q<SVGElement>('[data-seat2]')];
+
+    let sim = newSim();
+    let shown: RGB[] = sim.px.slice();
+    let simMs = 0;          // simulated time since the clock started
+    let acc = 0;            // simulated ms toward the next 2 s tick
+    let sitMs = [0, 0];     // how long each sensor has been covered
+    let speed = 1;
+    let started = false;    // no autoplay: the clock starts on the first interaction
+    let paused = false;
+    let visible = true;
+    let last = 0;
+    let raf = 0;
+    let demo: { i: number } | null = null;
+    let wasOverlap = false, wasFull = false, wasLit = false;
+
+    const say = (msg: string) => { live.textContent = ''; window.setTimeout(() => { live.textContent = msg; }, 30); };
+
+    function render() {
+      for (let i = 0; i < N; i++) {
+        const c = sim.px[i];
+        if (same(c, shown[i])) continue;
+        shown[i] = c;
+        const el = leds[i];
+        if (same(c, OFF)) { el.classList.remove('lit'); el.style.removeProperty('--c'); }
+        else { el.classList.add('lit'); el.style.setProperty('--c', `rgb(${c[0]},${c[1]},${c[2]})`); }
+      }
+      elapsedEl.textContent = fmt(simMs / 1000);
+      const flags = [sim.flag1, sim.flag2];
+      for (let k = 0; k < 2; k++) {
+        const on = flags[k] === 1;
+        stateEl[k].textContent = on ? `Covered ${fmt(sitMs[k] / 1000)}` : 'Clear';
+        dots[k].classList.toggle('on', on);
+        seats[k].classList.toggle('on', on);
+        sitBtns[k].setAttribute('aria-pressed', String(on));
+      }
+    }
+
+    function afterTick() {
+      const lit = sim.px.filter((c) => !same(c, OFF)).length;
+      const overlap = sim.px.some((c) => same(c, G));
+      const full = lit === N;
+      if (overlap && !wasOverlap) say('Lights meet: the overlap makes a new color.');
+      else if (full && !wasFull && !overlap) say('The whole strip is lit.');
+      else if (lit === 0 && wasLit) say('No one there. The strip is dark.');
+      wasOverlap = overlap; wasFull = full; wasLit = lit > 0;
+    }
+
+    function advance(ms: number) {
+      simMs += ms; acc += ms;
+      if (sim.flag1) sitMs[0] += ms;
+      if (sim.flag2) sitMs[1] += ms;
+      if (demo) runDemo();
+      let guard = 0;
+      while (acc >= TICK_MS && guard++ < 50) { acc -= TICK_MS; loopOnce(sim); afterTick(); }
+    }
+
+    function runDemo() {
+      if (!demo) return;
+      while (demo && demo.i < DEMO.length && simMs / 1000 >= DEMO[demo.i][0]) {
+        const [, seat, on] = DEMO[demo.i];
+        setSeat(seat, on);
+        demo.i++;
+        if (demo.i >= DEMO.length) demo = null;
+      }
+    }
+
+    function frame(t: number) {
+      raf = 0;
+      if (!started || paused || !visible || document.hidden) { last = 0; return; }
+      if (last) advance(Math.min(t - last, 250) * speed);
+      last = t;
+      render();
+      raf = requestAnimationFrame(frame);
+    }
+    const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+
+    function start() { if (!started) { started = true; last = 0; } kick(); }
+
+    function setSeat(seat: 1 | 2, on: boolean) {
+      if (seat === 1) sim.flag1 = on ? 1 : 0; else sim.flag2 = on ? 1 : 0;
+      if (on) sitMs[seat - 1] = 0;
+      const color = seat === 1 ? 'Yellow grows from the left' : 'Blue grows from the right';
+      say(on ? `Sensor ${seat} covered. ${color}, a light every 2 s.` : `Sensor ${seat} clear. Its light shrinks back.`);
+      render();
+    }
+
+    sitBtns.forEach((b) => b.addEventListener('click', () => {
+      const seat = Number(b.dataset.sit) as 1 | 2;
+      const on = (seat === 1 ? sim.flag1 : sim.flag2) === 0;
+      demo = null;
+      setSeat(seat, on);
+      start();
+    }));
+
+    speedBtns.forEach((b) => b.addEventListener('click', () => {
+      speed = Number(b.dataset.speed);
+      speedBtns.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+    }));
+
+    pauseBtn.addEventListener('click', () => {
+      paused = !paused;
+      pauseBtn.setAttribute('aria-pressed', String(paused));
+      pauseBtn.textContent = paused ? 'Resume' : 'Pause';
+      if (!paused) { last = 0; start(); }
+    });
+
+    q<HTMLButtonElement>('[data-step]').addEventListener('click', () => {
+      advance(TICK_MS - acc); // jump to the next loop() pass
+      render();
+    });
+
+    function reset() {
+      sim = newSim(); shown = sim.px.map(() => [-1, -1, -1] as RGB);
+      simMs = 0; acc = 0; sitMs = [0, 0]; demo = null; started = false;
+      wasOverlap = wasFull = wasLit = false;
+      render();
+    }
+    q<HTMLButtonElement>('[data-reset]').addEventListener('click', () => { reset(); say('Reset. No one there.'); });
+
+    q<HTMLButtonElement>('[data-demo]').addEventListener('click', () => {
+      reset();
+      if (speed === 1) speedBtns.find((b) => b.dataset.speed === '10')?.click();
+      if (paused) pauseBtn.click();
+      demo = { i: 0 };
+      runDemo();
+      start();
+    });
+
+    root.addEventListener('keydown', (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === '1' || e.key === '2') {
+        e.preventDefault();
+        sitBtns[Number(e.key) - 1].click();
+      }
+    });
+
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver((ents) => {
+        visible = ents.some((x) => x.isIntersecting);
+        if (visible && started && !paused) { last = 0; kick(); }
+      }).observe(root);
+    }
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && started && !paused) { last = 0; kick(); } });
+
+    // No autoplay in any mode: the clock starts only when a visitor sits or plays the sequence.
+    // Under prefers-reduced-motion the CSS transitions are off and the step button is the
+    // suggested way to advance (the clock still runs if the visitor starts it).
+    render();
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-c1light]').forEach(init);
+</script>

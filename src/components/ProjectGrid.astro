@@ -1,0 +1,20 @@
+---
+import { films } from '../data/films.js';
+interface Props { strip?: boolean }
+const { strip = false } = Astro.props;
+// Newest first.
+const items = [...films].sort((a, b) => Number(b.year) - Number(a.year));
+---
+<ul class:list={['grid', { strip }]}>
+  {items.map((f) => (
+    <li>
+      <a class="tile" href={`/media/${f.slug}/`}>
+        <span class="thumb"><img src={f.poster} alt="" loading="lazy" width="1920" height="1080" /></span>
+        <span class="cap">
+          <span class="t">{f.title}</span>
+          <span class="y">{f.year}</span>
+        </span>
+      </a>
+    </li>
+  ))}
+</ul>

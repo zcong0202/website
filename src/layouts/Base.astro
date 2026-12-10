@@ -1,16 +1,33 @@
 ---
 import '../styles/global.css';
+import { films } from '../data/films.js';
+import { projects } from '../data/projects.js';
+import ProfileLinks from '../components/ProfileLinks.astro';
+import { publications } from '../data/publications.js';
+import { talks } from '../data/talks.js';
 
-interface Props { title?: string; description?: string; frontmatter?: { title?: string; description?: string } }
+interface Theme { bg: string; bg2: string; text: string; muted: string; accent: string }
+interface Props { title?: string; description?: string; wide?: boolean; full?: boolean; theme?: Theme; frontmatter?: { title?: string; description?: string } }
 const props = Astro.props;
+const wide = props.wide ?? false;
+const full = props.full ?? false;
+const t = props.theme;
+const themeStyle = t
+  ? `--bg:${t.bg};--bg2:${t.bg2};--text:${t.text};--muted:${t.muted};--accent:${t.accent};--rule:color-mix(in srgb, ${t.text} 22%, transparent);`
+  : undefined;
 const title = props.title ?? props.frontmatter?.title;
 const description = props.description ?? props.frontmatter?.description ??
-  'Films and media by Zheng Cong.';
-const fullTitle = title ? `${title} | Zheng Cong` : 'Zheng Cong';
+  'Research, projects and media by Cong Zheng.';
+const fullTitle = title ? `${title} | Cong Zheng` : 'Cong Zheng';
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const nav = [
-  // CV and Publications are kept in _notes/drafts_not_published until the user approves them.
+  // Publications and CV (one-page web CV, user 2026-12-11) are for local review: ask before any push.
+  { href: '/cv/', label: 'Experience' }, // first; renamed from CV, URL kept (user 2026-12-11)
+  { href: '/publications/', label: 'Publications' }, // before Projects (user 2026-12-11)
+  { href: '/projects/', label: 'Projects' },
+  // Menu matches the footer columns (user 2026-12-11): Publications · Projects · Media · Posts.
   { href: '/media/', label: 'Media' },
+  { href: '/posts/', label: 'Posts' }, // own page (user 2026-12-11)
 ];
 ---
 <!doctype html>
@@ -24,13 +41,18 @@ const nav = [
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=Newsreader:ital,opsz,wght@0,6..72,300;1,6..72,300&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;0,700;1,300;1,400&family=Roboto+Mono:wght@400;500&display=swap"
     />
   </head>
-  <body>
+  <body class:list={{ themed: !!t, full }} style={themeStyle}>
     <header class="site">
-      <div class="wrap">
-        <a class="name" href="/">Zheng Cong</a>
+      <div class="wrap wide">
+        <a class="name glitch" href="/" aria-label="Cong Zheng (CZ), home">
+          {'CONG ZHENG'.split('').map((c, i) => (
+            <span class={`g${i === 0 || i === 5 ? ' ini' : ''}${c === ' ' ? ' sp' : ''}`} data-c={c} aria-hidden="true">{c === ' ' ? ' ' : c}</span>
+          ))}
+        </a>
+        <span class="line" aria-hidden="true"></span>
         <nav>
           {nav.map((item) => (
             <a href={item.href} aria-current={path === item.href.replace(/\/$/, '') ? 'page' : undefined}>{item.label}</a>
@@ -39,12 +61,84 @@ const nav = [
       </div>
     </header>
     <main>
-      <div class="wrap">
+      <div class:list={['wrap', { wide }]}>
         <slot />
       </div>
     </main>
     <footer class="site">
-      <div class="wrap">© {new Date().getFullYear()} Zheng Cong</div>
+      <!-- Footer after senseable.mit.edu (user 2026-12-11): top-aligned columns in menu order,
+           Publications · Projects · Media · Posts (Posts = presentations and events). -->
+      <div class="wrap wide cols">
+        <div>
+          <h3><a href="/publications/">Publications</a></h3>
+          <ul class="plain arrows">
+            {[...publications].sort((a, b) => (b.year ?? 0) - (a.year ?? 0)).map((p) => <li><a href={p.doi ? `https://doi.org/${p.doi}` : '/publications/'}>{p.title}</a><span class="sub">{p.venue}{p.year ? `, ${p.year}` : ''}</span></li>)}
+          </ul>
+        </div>
+        <div>
+          <h3><a href="/projects/">Projects</a></h3>
+          <ul class="plain">
+            {[...projects].sort((a, b) => parseInt(b.info.Year) - parseInt(a.info.Year)).map((p) => <li><a href={`/projects/${p.slug}/`}>{p.title}</a> <span class="y">{p.info.Year}</span></li>)}
+          </ul>
+        </div>
+        <div>
+          <h3><a href="/media/">Media</a></h3>
+          <ul class="plain">
+            {[...films].sort((a, b) => parseInt(b.year) - parseInt(a.year)).map((f) => <li><a href={`/media/${f.slug}/`}>{f.title}</a> <span class="y">{f.year}</span></li>)}
+          </ul>
+        </div>
+        <div>
+          <h3><a href="/posts/">Posts</a></h3>
+          <ul class="plain arrows">
+            {[...talks].sort((a, b) => b.date.localeCompare(a.date)).map((x) => <li><a href={`/posts/#${x.id}`}>{x.event}</a><span class="sub">{x.kind}, {new Date(x.date + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })}</span></li>)}
+          </ul>
+        </div>
+      </div>
+      <div class="wrap wide footbar">
+        <ProfileLinks class="prof" />
+        <span>© {new Date().getFullYear()} Cong Zheng</span>
+      </div>
     </footer>
+    <script>
+      // Header name: on hover the letters spin through glyphs (cyber style), then all but C and Z
+      // fold away, leaving "CZ". Leaving the name spells it out again.
+      const el = document.querySelector<HTMLElement>('header.site .name.glitch');
+      if (el) {
+        const chars = [...el.querySelectorAll<HTMLElement>('.g')];
+        const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&@$/\\<>=+*';
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let timers: number[] = [];
+        const clear = () => { timers.forEach((t) => window.clearInterval(t)); timers = []; };
+        const real = (s: HTMLElement) => (s.dataset.c === ' ' ? ' ' : s.dataset.c!);
+        const spin = (then?: () => void) => {
+          clear();
+          if (reduce) { chars.forEach((s) => (s.textContent = real(s))); then?.(); return; }
+          const start = performance.now();
+          let left = chars.length;
+          chars.forEach((s, i) => {
+            if (s.dataset.c === ' ') { left--; return; }
+            const stopAt = 120 + i * 45;
+            s.classList.add('spin');
+            const t = window.setInterval(() => {
+              if (performance.now() - start >= stopAt) {
+                s.textContent = real(s); s.classList.remove('spin'); window.clearInterval(t);
+                if (--left === 0) then?.();
+                return;
+              }
+              s.textContent = GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+            }, 40);
+            timers.push(t);
+          });
+        };
+        // keep the hover area at full-name width so folding to CZ does not end the hover
+        const fix = () => { el.style.minWidth = ''; el.style.minWidth = el.getBoundingClientRect().width + 'px'; };
+        document.fonts?.ready.then(fix); fix();
+        el.addEventListener('mouseenter', () => spin(() => el.classList.add('cz')));
+        el.addEventListener('focus', () => spin(() => el.classList.add('cz')));
+        const back = () => { el.classList.remove('cz'); spin(); };
+        el.addEventListener('mouseleave', back);
+        el.addEventListener('blur', back);
+      }
+    </script>
   </body>
 </html>

@@ -1,0 +1,122 @@
+---
+// C2 Katsura: "Rebuilding the villa: roof, ground and gaps" (user 2026-12-11: replaces the Koshoin point cloud).
+// All wording is taken from the final portfolio page C2 p2 (spec c2_spec_v06_p2v35.json); only capitalisation is
+// changed to sentence case for the web. Images are web copies of that page's links (_notes/scripts/katsura_web/).
+import PointCloud from './PointCloud.astro';
+import Compare from './Compare.astro';
+import Pano360 from './Pano360.astro';
+const R = '/projects/katsura/rebuild';
+const views = [
+  { k: 'A', c: '#eb6914', img: 'view-a' }, { k: 'B', c: '#1e78c8', img: 'view-b' },
+  { k: 'C', c: '#289650', img: 'view-c' }, { k: 'D', c: '#9646aa', img: 'view-d' },
+];
+---
+<section class="kr">
+  <header class="kr__head">
+    <h2 class="lower">rebuilding the villa: roof, ground and gaps</h2>
+  </header>
+
+  <!-- 1 -->
+  <div class="kr__step">
+    <p class="kr__no">1</p>
+    <h3>From above: the roof by drone, tested at Mii-dera</h3>
+    <div class="kr__two">
+      <figure><img src={`${R}/cameras-solved.jpg`} alt="Solved drone camera positions above the Mii-dera roof" loading="lazy" />
+        <figcaption><b>Cameras solved</b> 139 photos, one arrow each; 106,628 tie points</figcaption></figure>
+      <figure><img src={`${R}/textured-mesh.jpg`} alt="Textured mesh of the Mii-dera roof" loading="lazy" />
+        <figcaption><b>Textured mesh</b> The roof a walk cannot see</figcaption></figure>
+    </div>
+    <div class="kr__two">
+      <div class="kr__small">
+        <Compare a={`${R}/nadir-photo.jpg`} b={`${R}/nadir-mesh.jpg`} aLabel="Photo" bLabel="Mesh" alt="Mii-dera roof, nadir view" />
+        <p class="kr__cap"><b>Nadir</b> Photo | mesh, same camera</p>
+      </div>
+      <div class="kr__small">
+        <Compare a="/pointcloud/miidera_cmp/DJI_0108_photo.jpg" b="/pointcloud/miidera_cmp/DJI_0108_points.jpg" aLabel="Photo" bLabel="Points" alt="Mii-dera roof, oblique view" />
+        <p class="kr__cap"><b>Orbit</b> Photo | points, same camera</p>
+      </div>
+    </div>
+    <PointCloud name="miidera" mb={8.8} title="Mii-dera roof, Otsu." caption="Drag to turn the drone model: 1 million points sampled on the textured mesh." />
+  </div>
+
+  <!-- 2 -->
+  <div class="kr__step">
+    <p class="kr__no">2</p>
+    <h3>At eye level: the ground by 360° camera, Katsura</h3>
+    <figure class="kr__wide"><img src={`${R}/pano-360.jpg`} alt="One 360-degree photo of the Katsura garden, unwrapped" loading="lazy" />
+      <figcaption><b>One 360° photo, unwrapped</b> Every direction at eye level; roofs only from below. Frames mark views A to D; people blurred</figcaption></figure>
+    <div class="kr__four">
+      {views.map((v) => (
+        <figure style={`--c:${v.c}`}><span class="kr__tag">{v.k}</span><img src={`${R}/${v.img}.jpg`} alt={`View ${v.k}`} loading="lazy" /></figure>
+      ))}
+    </div>
+    <p class="kr__cap"><b>Views A to D</b> Perspective views cut from the same photo</p>
+    <div class="kr__two">
+      <div class="kr__small">
+        <Compare a={`${R}/a-photo.jpg`} b={`${R}/a-scan.jpg`} aLabel="Photo" bLabel="Scan" alt="View A, Katsura" />
+        <p class="kr__cap"><b>A&nbsp; Photo | scan</b> Scan seen from about the same view</p>
+      </div>
+    </div>
+    <!-- user 2026-12-11: the raw fisheye image is replaced by the same 360° photo as a drag-to-look viewer. Caption: DRAFT. -->
+    <Pano360 src={`${R}/pano-koshoin-4096.jpg`} title="The same 360° photo, wrapped back into a sphere" caption="Drag to stand where the camera stood: Old Shoin, Katsura, 2019; people blurred." />
+    <p class="kr__note">Two lenses, one sphere: the camera has two fisheye lenses, back to back. Each records a circle; the two are stitched into the unwrapped photo.</p>
+  </div>
+
+  <!-- 3 -->
+  <div class="kr__step">
+    <p class="kr__no">3</p>
+    <h3>What eye level misses: roof and gaps by hand</h3>
+    <div class="kr__two">
+      <figure><img src={`${R}/completed-model.jpg`} alt="The completed model of the Koshoin" loading="lazy" />
+        <figcaption><b>The completed model</b> Scan, hand-modelled parts and library trees</figcaption></figure>
+      <figure><img src={`${R}/gaps-by-hand.jpg`} alt="The same model with hand-modelled parts in yellow" loading="lazy" />
+        <figcaption><b>Gaps filled by hand</b> Yellow: modelled (estimated); the rest is scanned</figcaption></figure>
+    </div>
+    <ul class="kr__legend">
+      <li><i style="background:#6b4a3a"></i><b>Scanned</b> 360° frames</li>
+      <li><i style="background:#e2aa14"></i><b>Modelled</b> by hand</li>
+      <li><i style="background:#6e9646"></i><b>Trees</b> from a library</li>
+    </ul>
+  </div>
+
+  <!-- Steps 1 to 3 -->
+  <div class="kr__step">
+    <h3>Steps 1 to 3: from capture to model</h3>
+    <ol class="kr__flow">
+      <li><b>Capture</b><span>DJI drone and Insta360 camera</span><span>139 drone photos; 244 panoramas, 5760 × 2880</span></li>
+      <li><b>Reconstruct</b><span>Agisoft Metashape</span><span>7 textured meshes, 4096 px maps</span></li>
+      <li><b>Complete</b><span>Rhino</span><span>Meshes cut by 75–89%; gaps by hand</span></li>
+    </ol>
+    <p class="kr__credit">Roof: Mii-dera, Otsu, 26 March 2019, DJI drone, Agisoft Metashape. Ground: Katsura, Insta360 One X, 28–29 March 2019. Gaps: the 2019 app model, completed for this portfolio.</p>
+  </div>
+</section>
+
+<style>
+  .kr { max-width: 72rem; margin: 0 auto 6rem; display: grid; gap: 5rem; }
+  .kr__head h2 { margin: 0; }
+  .kr__step { display: grid; gap: 1.5rem; }
+  .kr__no { margin: 0; font: 500 .8rem var(--mono); color: #ff5a36; letter-spacing: .08em; }
+  .kr__step h3 { margin: -1rem 0 .5rem; font: 600 1.25rem/1.3 var(--sans); letter-spacing: -0.005em; }
+  .kr figure { margin: 0; position: relative; }
+  .kr img { width: 100%; height: auto; display: block; }
+  .kr figcaption, .kr__cap { margin: .55rem 0 0; font-size: .9rem; line-height: 1.45; color: var(--muted); }
+  .kr figcaption b, .kr__cap b { color: var(--text); font-weight: 600; margin-right: .4em; }
+  .kr__two { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 760px) { .kr__two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+  .kr__four { display: grid; gap: .75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (min-width: 760px) { .kr__four { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .kr__four figure { outline: 2px solid var(--c); outline-offset: -2px; }
+  .kr__tag { position: absolute; top: 0; left: 0; background: var(--c); color: #fff; font: 600 .75rem var(--mono); padding: .2rem .45rem; }
+  .kr__four + .kr__cap { margin-top: -0.9rem; }
+  .kr__lens img { max-width: 26rem; margin: 0 auto; }
+  .kr__note { margin: -0.6rem 0 0; font-size: .9rem; line-height: 1.45; color: var(--muted); max-width: 46rem; }
+  .kr__legend { list-style: none; margin: -0.5rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem 2rem; font-size: .9rem; color: var(--muted); }
+  .kr__legend i { display: inline-block; width: .8rem; height: .8rem; margin-right: .45rem; vertical-align: -0.05rem; }
+  .kr__legend b { color: var(--text); font-weight: 600; margin-right: .3em; }
+  .kr__flow { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); counter-reset: s; }
+  @media (min-width: 760px) { .kr__flow { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .kr__flow li { counter-increment: s; border-top: 2px solid #ff5a36; padding-top: .8rem; display: grid; gap: .25rem; font-size: .95rem; }
+  .kr__flow li b::before { content: counter(s) '\00a0\00a0'; font-family: var(--mono); color: #ff5a36; }
+  .kr__flow li span:last-child { color: var(--muted); }
+  .kr__credit { margin: 0; font: 400 .72rem/1.6 var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+</style>

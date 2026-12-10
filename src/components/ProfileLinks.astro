@@ -1,0 +1,24 @@
+---
+// Google Scholar and LinkedIn links with small monochrome marks (user 2026-12-11: "给他们各自网站的logo").
+// Icons are simple inline SVGs drawn here (nothing downloaded); they take the text colour.
+import { profiles } from '../data/site.js';
+interface Props { class?: string }
+const { class: cls } = Astro.props;
+---
+<span class:list={['proflinks', cls]}>
+  <a href={profiles.scholar} target="_blank" rel="noopener" aria-label="Google Scholar">
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2 1 9.2l4 2.6V17c0 .6.3 1 .8 1.3C7.4 19.4 9.6 20 12 20s4.6-.6 6.2-1.7c.5-.3.8-.7.8-1.3v-5.2l2-1.3V15h2V9.2L12 2Zm0 2.4 7.4 4.8L12 14 4.6 9.2 12 4.4ZM7 13.1l5 3.3 5-3.3v3.7c-1.3.8-3.1 1.2-5 1.2s-3.7-.4-5-1.2v-3.7Z"/></svg>
+    <span>Google Scholar</span>
+  </a>
+  <a href={profiles.linkedin} target="_blank" rel="noopener" aria-label="LinkedIn">
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M20 2H4a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2ZM8.3 18.5H5.5V9.6h2.8v8.9ZM6.9 8.4a1.6 1.6 0 1 1 0-3.3 1.6 1.6 0 0 1 0 3.3Zm11.6 10.1h-2.8v-4.3c0-1 0-2.4-1.5-2.4s-1.7 1.1-1.7 2.3v4.4H9.7V9.6h2.7v1.2c.4-.7 1.3-1.5 2.7-1.5 2.9 0 3.4 1.9 3.4 4.3v4.9Z"/></svg>
+    <span>LinkedIn</span>
+  </a>
+</span>
+
+<style>
+  .proflinks { display: inline-flex; gap: 1.1rem; align-items: center; }
+  .proflinks a { display: inline-flex; align-items: center; gap: .4rem; color: var(--text); text-decoration: none; }
+  .proflinks a:hover span { text-decoration: underline; text-underline-offset: .18em; }
+  .proflinks svg { flex: none; opacity: .9; }
+</style>

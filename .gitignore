@@ -5,3 +5,7 @@ _notes/
 *.log
 .DS_Store
 Thumbs.db
+_data_raw/
+_sources/
+_superseded/
+_tools/

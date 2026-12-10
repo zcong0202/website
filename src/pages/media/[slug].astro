@@ -1,29 +1,36 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { films } from '../../data/films.js';
+import { films, themes } from '../../data/films.js';
 
 export function getStaticPaths() {
   return films.map((film) => ({ params: { slug: film.slug }, props: { film } }));
 }
 
 const { film } = Astro.props;
+const theme = themes[film.slug];
 ---
-<Base title={film.title}>
-  <h1>{film.title}</h1>
-  {film.subtitle && <p class="lede">{film.subtitle}</p>}
-  {(film.meta || film.year) && <p class="meta">{film.meta || film.year}</p>}
-  {film.credits && <p class="meta">{film.credits}</p>}
+<Base title={film.title} wide theme={theme}>
+  <article class="project">
+    {film.video ? (
+      <video class="film" controls playsinline preload="metadata" poster={film.poster || undefined}>
+        <source src={film.video} type="video/mp4" />
+        Your browser does not support embedded video. <a href={film.video}>Download the video</a>.
+      </video>
+    ) : (
+      <p class="lede">The video will be available here shortly.</p>
+    )}
 
-  {film.video ? (
-    <video class="film" controls playsinline preload="metadata" poster={film.poster || undefined}>
-      <source src={film.video} type="video/mp4" />
-      Your browser does not support embedded video. <a href={film.video}>Download the film</a>.
-    </video>
-  ) : (
-    <p class="lede">The film will be available here shortly.</p>
-  )}
-
-  {film.text && <p>{film.text}</p>}
-
-  <p class="meta"><a href="/media/">All media</a></p>
+    <div class="info">
+      <div class="head">
+        <h1>{film.title}</h1>
+        {film.subtitle && <p class="lede">{film.subtitle}</p>}
+        <p class="meta">{film.meta || film.year}</p>
+        {film.credits && <p class="meta">{film.credits}</p>}
+      </div>
+      <div class="body">
+        {film.text && <p>{film.text}</p>}
+        <p class="meta"><a href="/media/">← All media</a></p>
+      </div>
+    </div>
+  </article>
 </Base>

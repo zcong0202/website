@@ -1,0 +1,366 @@
+---
+// A1 Porous City: exploded axonometric, layer by layer (book p04).
+// Three registered transparent PNG layers (same canvas) plus vector rain/flow arrows.
+// Desktop: sticky scrollytelling, the layers start stacked and separate as the reader scrolls,
+// then each layer is brought forward in turn. Mobile or reduced motion: no sticky, final
+// (separated) state, no arrow animation. Toggles show/hide each layer and the arrows;
+// the "Layer gaps" slider moves the layers by hand.
+// Assets and arrow geometry: _notes/scripts/interactive_a1_layers/build_a1_layers.py
+import data from '../../../public/projects/porous-city/interactive/a1_arrows.json';
+
+interface Props {
+  /** Folder that holds a1_layer1-3.png (default: the public porous-city folder). */
+  base?: string;
+  /** Optional caption shown under the piece. */
+  caption?: string;
+}
+const { base = '/projects/porous-city/interactive', caption } = Astro.props;
+
+const [W, H] = data.viewBox as [number, number];
+const D: number = data.gap;
+const K = 1.5; // arrows drawn 1.5x the print weight so they read on screen
+const f = (n: number) => Math.round(n * 10) / 10;
+const pct = (n: number, of: number) => `${f((n / of) * 1000) / 10}%`;
+
+// arrowhead pointing down, tip at (x, tip)
+const head = (x: number, tip: number, hw: number, len: number) =>
+  `${f(x - hw)},${f(tip - len)} ${f(x + hw)},${f(tip - len)} ${f(x)},${f(tip)}`;
+const OPEN = { c: '#0F6F96', w: 2.5 * K, hw: 7.45 * K, len: 18 * K };
+const PART = { c: '#4FA6C6', w: 1.8 * K, hw: 5.6 * K, len: 13.5 * K };
+const BLOCK = { c: '#E5391F', w: 2.5 * K, hw: 6.2 * K, len: 15 * K };
+
+const open = data.open as [number, number][];
+const partial = data.partial as [number, number][];
+const blocked = data.blocked as [number, number, number][];
+const guides = data.guides as [number, number, number][];
+const anchors = data.labelAnchors as Record<string, [number, number]>;
+const delay = (i: number) => `${-((i * 0.731) % 4.2).toFixed(2)}s`;
+
+const layers = [
+  { n: '1', name: 'Impervious surface', sw: '#8C8C8C',
+    alt: 'Layer 1, impervious surface: the Chicago area shaded by impervious cover (0–25%, 25–50%, 50–75%, 75–100%), with streets and the Chicago boundary.' },
+  { n: '2', name: 'Porous sand belts', sw: '#F2DD7A',
+    alt: 'Layer 2, porous sand belts: sand areas colored by the cover above them, from more open (blue) through partial (yellow) to covered (brown).' },
+  { n: '3', name: 'Shallow groundwater (schematic)', sw: '#9CCFE2',
+    alt: 'Layer 3, shallow groundwater (schematic): a pale blue plane with the sand outline above and the Chicago boundary.' },
+];
+const labelTop = (n: string) => pct(anchors[n][1] + 40, H);
+const labelRight = pct(W - anchors['1'][0], W);
+---
+<figure class="a1l" data-gap={D} data-h={H} data-p="1">
+  <div class="a1l__track">
+    <div class="a1l__sticky">
+      <div class="a1l__stage">
+        <img class="a1l__lyr a1l__lyr--3" data-layer="3" src={`${base}/a1_layer3.png`} alt={layers[2].alt} width="2400" height="1351" loading="lazy" decoding="async" />
+
+        <!-- rain that reaches layer 3: drawn between layers 3 and 2, as in the print -->
+        <svg class="a1l__svg a1l__arrows" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <g class="a1l__flow">
+            {open.map(([x, y], i) => (
+              <>
+                <line data-k="bl" data-y={y} x1={x} x2={x} y1={f(y + D)} y2={f(y + 2 * D - OPEN.len)} stroke={OPEN.c} stroke-width={OPEN.w} />
+                <line class="a1l__drip" data-k="bl" data-y={y} x1={x} x2={x} y1={f(y + D)} y2={f(y + 2 * D - OPEN.len)} stroke={OPEN.c} stroke-width={OPEN.w * 2.2} pathLength="100" style={`animation-delay:${delay(i + 7)}`} />
+              </>
+            ))}
+            <g data-move="3">
+              {open.map(([x, y]) => <polygon points={head(x, y + 2 * D, OPEN.hw, OPEN.len)} fill={OPEN.c} />)}
+            </g>
+          </g>
+        </svg>
+
+        <img class="a1l__lyr a1l__lyr--2" data-layer="2" src={`${base}/a1_layer2.png`} alt={layers[1].alt} width="2400" height="1351" loading="lazy" decoding="async" />
+
+        <!-- rain from layer 1 to the sand belts -->
+        <svg class="a1l__svg a1l__arrows" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <g class="a1l__flow">
+            {open.map(([x, y], i) => (
+              <>
+                <line data-k="ts" data-y={y} data-len={OPEN.len} x1={x} x2={x} y1={y} y2={f(y + D - OPEN.len)} stroke={OPEN.c} stroke-width={OPEN.w} />
+                <line class="a1l__drip" data-k="ts" data-y={y} data-len={OPEN.len} x1={x} x2={x} y1={y} y2={f(y + D - OPEN.len)} stroke={OPEN.c} stroke-width={OPEN.w * 2.2} pathLength="100" style={`animation-delay:${delay(i)}`} />
+              </>
+            ))}
+            {partial.map(([x, y], i) => (
+              <>
+                <line data-k="ts" data-y={y} data-len={PART.len} x1={x} x2={x} y1={y} y2={f(y + D - PART.len)} stroke={PART.c} stroke-width={PART.w} stroke-dasharray="16 13" />
+                <line class="a1l__drip" data-k="ts" data-y={y} data-len={PART.len} x1={x} x2={x} y1={y} y2={f(y + D - PART.len)} stroke={PART.c} stroke-width={PART.w * 2.4} pathLength="100" style={`animation-delay:${delay(i + 3)}`} />
+              </>
+            ))}
+            {open.map(([x, y]) => <polygon points={head(x, y + D, OPEN.hw, OPEN.len)} fill={OPEN.c} />)}
+            {partial.map(([x, y]) => <polygon points={head(x, y + D, PART.hw, PART.len)} fill={PART.c} />)}
+          </g>
+        </svg>
+
+        <img class="a1l__lyr a1l__lyr--1" data-layer="1" src={`${base}/a1_layer1.png`} alt={layers[0].alt} width="2400" height="1351" loading="lazy" decoding="async" />
+
+        <!-- frame guides, and the rain above layer 1 (moves with layer 1) -->
+        <svg class="a1l__svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <g class="a1l__guides">
+            {guides.map(([x, y1, y3]) => (
+              <line data-k="gd" data-y1={y1} data-y3={y3} x1={x} x2={x} y1={y1} y2={y3} stroke="#9A9A9A" stroke-width="1.6" stroke-dasharray="8 10" />
+            ))}
+          </g>
+          <g class="a1l__arrows" data-move="1">
+            {open.map(([x, y]) => <line x1={x} x2={x} y1={f(y - 100)} y2={y} stroke={OPEN.c} stroke-width={OPEN.w} />)}
+            {partial.map(([x, y]) => <line x1={x} x2={x} y1={f(y - 100)} y2={y} stroke={PART.c} stroke-width={PART.w} stroke-dasharray="16 13" />)}
+            {blocked.map(([x, y0, y1]) => (
+              <>
+                <line x1={x} x2={x} y1={y0} y2={f(y1 + 10 - BLOCK.len)} stroke={BLOCK.c} stroke-width={BLOCK.w} />
+                <polygon points={head(x, y1 + 10, BLOCK.hw, BLOCK.len)} fill={BLOCK.c} />
+                <line x1={f(x - 15 * K)} x2={f(x + 15 * K)} y1={f(y1 + 14)} y2={f(y1 + 14)} stroke={BLOCK.c} stroke-width={4 * K} />
+              </>
+            ))}
+          </g>
+        </svg>
+
+        {layers.map((l) => (
+          <span class="a1l__label" data-label={l.n} data-y={anchors[l.n][1] + 40} style={`top:${labelTop(l.n)};right:${labelRight}`} aria-hidden="true">
+            {l.n}&ensp;{l.name}
+          </span>
+        ))}
+        <span class="a1l__hint" aria-hidden="true">Scroll to separate the layers ↓</span>
+      </div>
+
+      <div class="a1l__controls" role="group" aria-label="Show or hide layers">
+        {layers.map((l) => (
+          <button type="button" class="a1l__btn" aria-pressed="true" data-toggle={l.n}>
+            <span class="a1l__sw" style={`background:${l.sw}`} aria-hidden="true"></span>{l.n}&ensp;{l.name}
+          </button>
+        ))}
+        <button type="button" class="a1l__btn" aria-pressed="true" data-toggle="arrows">
+          <svg class="a1l__ico" viewBox="0 0 12 16" aria-hidden="true"><line x1="6" y1="0" x2="6" y2="10" stroke="#0F6F96" stroke-width="1.6" /><polygon points="2,9 10,9 6,15" fill="#0F6F96" /></svg>Arrows
+        </button>
+        <label class="a1l__gap">
+          <span>Layer gaps</span>
+          <input type="range" min="0" max="100" value="100" step="1" />
+        </label>
+      </div>
+
+      <div class="a1l__legend">
+        <div>
+          <p class="a1l__lh">1&ensp;Impervious surface</p>
+          <ul>
+            <li><span class="a1l__k a1l__k--line"></span>0–25%</li>
+            <li><span class="a1l__k" style="background:#D6D6D6"></span>25–50%</li>
+            <li><span class="a1l__k" style="background:#8C8C8C"></span>50–75%</li>
+            <li><span class="a1l__k" style="background:#343434"></span>75–100%</li>
+          </ul>
+        </div>
+        <div>
+          <p class="a1l__lh">2&ensp;Cover above sand</p>
+          <ul>
+            <li><span class="a1l__k" style="background:#2A9DB5"></span><svg class="a1l__ico" viewBox="0 0 12 16" aria-hidden="true"><line x1="6" y1="0" x2="6" y2="10" stroke="#0F6F96" stroke-width="1.6" /><polygon points="2,9 10,9 6,15" fill="#0F6F96" /></svg>&lt;25% more open</li>
+            <li><span class="a1l__k" style="background:#F2DD7A"></span><svg class="a1l__ico" viewBox="0 0 12 16" aria-hidden="true"><line x1="6" y1="0" x2="6" y2="10" stroke="#4FA6C6" stroke-width="1.4" stroke-dasharray="3 2" /><polygon points="3,10 9,10 6,15" fill="#4FA6C6" /></svg>25–50% partial</li>
+            <li><span class="a1l__k" style="background:#8E4B34"></span><svg class="a1l__ico" viewBox="0 0 12 16" aria-hidden="true"><line x1="6" y1="0" x2="6" y2="9" stroke="#E5391F" stroke-width="1.6" /><polygon points="2.5,8 9.5,8 6,13" fill="#E5391F" /><line x1="1" y1="15" x2="11" y2="15" stroke="#E5391F" stroke-width="1.8" /></svg>50%+: covered</li>
+          </ul>
+        </div>
+        <div>
+          <p class="a1l__lh">3&ensp;Groundwater</p>
+          <ul>
+            <li><span class="a1l__k a1l__k--schem"></span>Schematic layer</li>
+            <li><span class="a1l__k" style="background:#9CCFE2"></span>Sand outline above</li>
+            <li><span class="a1l__k a1l__k--bound"></span>Chicago boundary</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="a1l__note">Layer 2 colors: local average imperviousness · Arrows: possible rain paths, not flow · Layer gaps schematic</p>
+  <p class="a1l__src">Imperviousness: NLCD 2011 · Sand: ISGS stack-unit map and 2016 project data</p>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<script>
+  const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const ease = (t: number) => t * t * (3 - 2 * t);
+
+  document.querySelectorAll<HTMLElement>('.a1l').forEach((root) => {
+    const D = Number(root.dataset.gap);
+    const H = Number(root.dataset.h);
+    const track = root.querySelector<HTMLElement>('.a1l__track')!;
+    const imgs = { 1: root.querySelector<HTMLElement>('.a1l__lyr--1')!, 3: root.querySelector<HTMLElement>('.a1l__lyr--3')! };
+    const move1 = root.querySelectorAll<SVGGElement>('[data-move="1"]');
+    const move3 = root.querySelectorAll<SVGGElement>('[data-move="3"]');
+    const ts = root.querySelectorAll<SVGLineElement>('line[data-k="ts"]');
+    const bl = root.querySelectorAll<SVGLineElement>('line[data-k="bl"]');
+    const gd = root.querySelectorAll<SVGLineElement>('line[data-k="gd"]');
+    const flows = root.querySelectorAll<SVGGElement>('.a1l__flow');
+    const labels = [...root.querySelectorAll<HTMLElement>('.a1l__label')];
+    const range = root.querySelector<HTMLInputElement>('.a1l__gap input')!;
+    const OPEN_LEN = 27; // open arrowhead length at layer 3 (matches K in frontmatter)
+
+    // ---- layer separation: p = 0 stacked, 1 as in the print ----
+    const setGap = (p: number) => {
+      root.dataset.p = p.toFixed(3);
+      const o1 = (1 - p) * D;
+      const o3 = -(1 - p) * D;
+      imgs[1].style.transform = `translateY(${(o1 / H) * 100}%)`;
+      imgs[3].style.transform = `translateY(${(o3 / H) * 100}%)`;
+      move1.forEach((g) => g.setAttribute('transform', `translate(0 ${o1.toFixed(1)})`));
+      move3.forEach((g) => g.setAttribute('transform', `translate(0 ${o3.toFixed(1)})`));
+      ts.forEach((l) => {
+        const y = Number(l.dataset.y);
+        const y1 = y + o1;
+        l.setAttribute('y1', y1.toFixed(1));
+        l.setAttribute('y2', Math.max(y1, y + D - Number(l.dataset.len)).toFixed(1));
+      });
+      bl.forEach((l) => {
+        const y1 = Number(l.dataset.y) + D;
+        l.setAttribute('y2', Math.max(y1, y1 + D + o3 - OPEN_LEN).toFixed(1));
+      });
+      gd.forEach((l) => {
+        l.setAttribute('y1', (Number(l.dataset.y1) + o1).toFixed(1));
+        l.setAttribute('y2', (Number(l.dataset.y3) + o3).toFixed(1));
+      });
+      const fo = clamp((p - 0.2) / 0.35);
+      flows.forEach((g) => (g.style.opacity = String(fo)));
+      // labels follow their layer, but never closer than ~5% of the height
+      let prev = -Infinity;
+      labels.forEach((el, i) => {
+        const off = i === 0 ? o1 : i === 2 ? o3 : 0;
+        const y = Math.max(Number(el.dataset.y) + off, prev + 150);
+        prev = y;
+        el.style.top = `${(y / H) * 100}%`;
+      });
+      range.value = String(Math.round(p * 100));
+    };
+
+    // ---- toggles ----
+    root.querySelectorAll<HTMLButtonElement>('[data-toggle]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const on = b.getAttribute('aria-pressed') !== 'true';
+        b.setAttribute('aria-pressed', String(on));
+        root.classList.toggle(`a1l--off-${b.dataset.toggle}`, !on);
+      });
+    });
+    range.addEventListener('input', () => setGap(Number(range.value) / 100));
+
+    // ---- scroll mode (desktop, motion allowed) ----
+    const mq = window.matchMedia('(min-width: 768px) and (prefers-reduced-motion: no-preference)');
+    const onScroll = () => {
+      const r = track.getBoundingClientRect();
+      const span = r.height - window.innerHeight;
+      const t = span > 0 ? clamp(-r.top / span) : 1;
+      setGap(ease(clamp((t - 0.08) / 0.34)));
+      const focus = t < 0.42 || t >= 0.84 ? '' : t < 0.56 ? '1' : t < 0.7 ? '2' : '3';
+      if (root.dataset.focus !== focus) root.dataset.focus = focus;
+      root.classList.toggle('a1l--start', t < 0.04);
+    };
+    let ticking = false;
+    const queue = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => { ticking = false; onScroll(); });
+    };
+    const applyMode = () => {
+      window.removeEventListener('scroll', queue);
+      window.removeEventListener('resize', queue);
+      root.classList.remove('a1l--start');
+      root.dataset.focus = '';
+      if (mq.matches) {
+        window.addEventListener('scroll', queue, { passive: true });
+        window.addEventListener('resize', queue);
+        onScroll();
+      } else {
+        setGap(1);
+      }
+    };
+    mq.addEventListener('change', applyMode);
+    applyMode();
+
+    // run the arrow animation only while the piece is on screen
+    new IntersectionObserver((es) => es.forEach((e) => root.classList.toggle('a1l--live', e.isIntersecting))).observe(root);
+  });
+</script>
+
+<style>
+  .a1l { margin: 2.5rem 0; color: var(--text); }
+  .a1l__sticky { display: flex; flex-direction: column; justify-content: center; gap: .9rem; }
+  .a1l__stage {
+    position: relative; width: 100%; max-width: 100%; margin: 0 auto;
+    aspect-ratio: 4962 / 2793;
+  }
+  .a1l__lyr, .a1l__svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .a1l__lyr { transition: opacity .35s ease; will-change: transform; }
+  .a1l__svg { overflow: visible; pointer-events: none; }
+  .a1l__flow, .a1l__arrows, .a1l__guides { transition: opacity .35s ease; }
+
+  /* layer and arrow toggles */
+  .a1l--off-1 .a1l__lyr--1, .a1l--off-2 .a1l__lyr--2, .a1l--off-3 .a1l__lyr--3 { opacity: 0; }
+  .a1l--off-arrows .a1l__arrows { opacity: 0; }
+  .a1l--off-1 [data-label="1"], .a1l--off-2 [data-label="2"], .a1l--off-3 [data-label="3"] { opacity: .35; }
+
+  /* scroll focus: bring one layer forward */
+  .a1l[data-focus="1"] .a1l__lyr:not(.a1l__lyr--1),
+  .a1l[data-focus="2"] .a1l__lyr:not(.a1l__lyr--2),
+  .a1l[data-focus="3"] .a1l__lyr:not(.a1l__lyr--3) { opacity: .18; }
+  .a1l[data-focus="1"].a1l--off-1 .a1l__lyr--1, .a1l[data-focus="2"].a1l--off-2 .a1l__lyr--2, .a1l[data-focus="3"].a1l--off-3 .a1l__lyr--3 { opacity: 0; }
+  .a1l[data-focus="1"] [data-label="1"], .a1l[data-focus="2"] [data-label="2"], .a1l[data-focus="3"] [data-label="3"] { color: var(--accent); font-weight: 600; }
+
+  .a1l__label {
+    position: absolute; transform: translateY(-50%); white-space: nowrap;
+    font: 500 .78rem/1.2 var(--sans); color: var(--text);
+    transition: color .3s, opacity .3s;
+  }
+  .a1l__hint {
+    position: absolute; left: 50%; bottom: .2rem; transform: translateX(-50%);
+    font: .78rem var(--mono); letter-spacing: .04em; color: var(--muted);
+    opacity: 0; transition: opacity .4s; pointer-events: none;
+  }
+  .a1l--start .a1l__hint { opacity: 1; }
+
+  /* gentle drips along the rain paths */
+  .a1l__drip { stroke-dasharray: 5 95; stroke-dashoffset: 5; stroke-linecap: round; opacity: 0; }
+  .a1l--live .a1l__drip { opacity: .9; animation: a1l-drip 4.2s linear infinite; }
+  @keyframes a1l-drip { from { stroke-dashoffset: 5; } to { stroke-dashoffset: -100; } }
+
+  /* controls */
+  .a1l__controls { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .5rem; justify-content: center; }
+  .a1l__btn {
+    display: inline-flex; align-items: center; gap: .45rem;
+    font: 500 .8rem/1 var(--sans); color: var(--muted);
+    background: transparent; border: 1px solid var(--rule); border-radius: 999px;
+    padding: .45rem .8rem; cursor: pointer; transition: color .2s, border-color .2s;
+  }
+  .a1l__btn[aria-pressed="true"] { color: var(--text); border-color: var(--text); }
+  .a1l__btn[aria-pressed="false"] .a1l__sw, .a1l__btn[aria-pressed="false"] .a1l__ico { opacity: .3; }
+  .a1l__btn:hover { border-color: var(--accent); }
+  .a1l__btn:focus-visible, .a1l__gap input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .a1l__sw { width: .7rem; height: .7rem; border-radius: 2px; }
+  .a1l__ico { width: .6rem; height: .8rem; flex: none; }
+  .a1l__gap { display: inline-flex; align-items: center; gap: .5rem; font: .78rem var(--mono); color: var(--muted); margin-left: .4rem; }
+  .a1l__gap input { width: 8rem; accent-color: var(--accent); }
+
+  /* legend */
+  .a1l__legend { display: grid; grid-template-columns: repeat(3, auto); justify-content: center; gap: .4rem 2.5rem; font: .76rem/1.35 var(--sans); }
+  .a1l__lh { margin: 0 0 .3rem; font-weight: 600; }
+  .a1l__legend ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .15rem; }
+  .a1l__legend li { display: flex; align-items: center; gap: .4rem; margin: 0; padding: 0; color: var(--muted); }
+  .a1l__k { width: 1.1rem; height: .7rem; flex: none; }
+  .a1l__k--line { border: 1px solid var(--muted); }
+  .a1l__k--schem { background: #D6ECF4; border: 1px dashed #0F6F96; }
+  .a1l__k--bound { height: 0; border-top: 1.5px dashed #0F6F96; }
+
+  .a1l__note, .a1l__src { margin: .9rem 0 0; text-align: center; font: .72rem/1.4 var(--mono); letter-spacing: .02em; color: var(--muted); }
+  .a1l__src { margin-top: .25rem; }
+  .a1l figcaption { margin-top: .6rem; font-size: .9rem; line-height: 1.45; }
+
+  /* desktop scrollytelling */
+  @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+    .a1l__track { height: 340vh; }
+    .a1l__sticky { position: sticky; top: 0; height: 100vh; min-height: 30rem; padding: 1rem 0; box-sizing: border-box; }
+    .a1l__stage { width: min(100%, calc((100vh - 13rem) * 1.7766)); }
+  }
+
+  /* mobile: stacked, no sticky */
+  @media (max-width: 767px) {
+    .a1l__label { font-size: .62rem; }
+    .a1l__legend { grid-template-columns: 1fr; justify-content: start; }
+    .a1l__controls { justify-content: flex-start; }
+    .a1l__gap { margin-left: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .a1l__drip { display: none; }
+    .a1l__lyr, .a1l__flow, .a1l__arrows, .a1l__guides, .a1l__label { transition: none; }
+  }
+</style>

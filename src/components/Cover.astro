@@ -1,0 +1,263 @@
+---
+// Home cover (user 2026-12-11): the cities the user has lived in, in turn.
+// For each city: real terrain contours (white on black) zoom in toward a landmark, then
+// cross-fade to that neighbourhood's real street network (black on white), which keeps zooming.
+// Data: /cover/<slug>.json, built by _notes/scripts/city_cover/ from
+//   Copernicus DEM GLO-30 and OpenStreetMap (attribution shown on the cover).
+// Name: CONG ZHENG spelled in with a split-flap effect; C and Z in their own colour.
+// Reduced motion: no flap, no zoom; the cities still alternate.
+import { projects } from '../data/projects.js';
+import { publications } from '../data/publications.js';
+const CITY_ORDER = ['chifeng', 'chicago', 'boston', 'shanghai', 'jeddah'];
+
+// What each city leads to (user 2026-12-11: "这五个城市点进去就可以进到对应的项目或者publication").
+// Rule: where the work was done (place or institution). Chifeng: the user's riding video (2026-12-11),
+// source: phone video, original archived locally in _sources/cover/ (not in the repo), encoded to /cover/chifeng-riding.mp4.
+// Shanghai = THLA projects: [推断] THLA's office is in Shanghai; to confirm with the user.
+const byProj = (f: (p: any) => boolean) => projects.filter(f).map((p: any) => ({ href: `/projects/${p.slug}/`, title: p.title, meta: `${p.code} · ${p.info.Year}` }));
+const CITY_LINKS: Record<string, { name: string; items: { href: string; title: string; meta: string }[] }> = {
+  chifeng: { name: 'Chifeng', items: [] },
+  chicago: { name: 'Chicago', items: byProj((p) => /Chicago/.test(p.info.Place)) },
+  boston: { name: 'Boston', items: byProj((p) => /Harvard GSD|MIT/.test(p.info.Affiliation)) },
+  shanghai: { name: 'Shanghai', items: byProj((p) => /THLA/.test(p.info.Affiliation)) },
+  jeddah: {
+    name: 'Jeddah',
+    items: publications.filter((p: any) => /flood|Riyadh/i.test(p.title)).map((p: any) => ({ href: '/publications/', title: p.title, meta: p.year || p.status || '' })),
+  },
+};
+// Clue per city: which chapter of the Experience page it belongs to (user 2026-12-11: "点到每个城市的时候怎么链接到我的学习成长经历 给个clue").
+// Facts from the final CV; DRAFT wording, to confirm with the user.
+const CITY_CLUE: Record<string, { when: string; what: string; href: string }> = {
+  chifeng: { when: 'Hometown', what: 'Where it started', href: '/cv/' },
+  chicago: { when: '2016', what: 'B.L.A., UIUC · Research Assistant, Depave Chicago', href: '/cv/#depave' },
+  boston: { when: '2019', what: 'MLA II, Harvard GSD · Research Assistant, MIT', href: '/cv/#harvard-gsd' },
+  shanghai: { when: '2017 – 2025', what: 'Internships, then TIANHUA (THLA STUDIO)', href: '/cv/#tianhua' },
+  jeddah: { when: '2024 – present', what: 'Ph.D., KAUST · KAUST Urban Lab', href: '/cv/#kaust-urban-lab' },
+};
+---
+<section class="cover" id="cover" aria-label="Cong Zheng" data-cities={CITY_ORDER.join(',')}>
+  <canvas id="coverCanvas" aria-hidden="true"></canvas>
+  <h1 class="visually-hidden">Cong Zheng</h1>
+  {/* One slogan only (user 2026-12-11: the 5 km key already explains the frame). Title case before the colon, capital after it (user 2026-12-11). DRAFT wording. */}
+  <div class="cover__slogans">
+    <p class="cover__slogan on"><span class="k">From <span class="c-grass">Grassland</span> to the <span class="c-sea">Red Sea</span>:</span> <span class="b">Reading cities through data, designing them to live with land and water.</span></p>
+    <p class="cover__key"><span class="scalebar" id="coverBar"><i></i>1 km</span><span>Frame 5 km tall · contours every 1 m · same scale for every city</span></p>
+  </div>
+  <div class="cover__place" id="coverPlace" aria-live="off"></div>
+  <nav class="cover__cities" aria-label="Cities">
+    {CITY_ORDER.map((s, k) => (
+      <button type="button" class="cover__city" data-k={k} data-slug={s}>{CITY_LINKS[s].name}</button>
+    ))}
+  </nav>
+  <div class="cover__panel" id="coverPanel" hidden>
+    {CITY_ORDER.map((s) => (
+      <div class="cover__list" data-slug={s} hidden>
+        <a class="cover__clue" href={CITY_CLUE[s].href}><span class="m">{CITY_CLUE[s].when} · Experience</span><span class="t">{CITY_CLUE[s].what} →</span></a>
+        {s === 'chifeng' && (
+          <figure class="cover__film">
+            <video src="/cover/chifeng-riding.mp4" poster="/cover/chifeng-riding.jpg" muted loop playsinline controls preload="none" width="720" height="1280"></video>
+            {/* DRAFT wording (user 2026-12-11: hometown; learning landscape on horseback). */}
+            <figcaption><b>Chifeng, Inner Mongolia: home.</b> Slope, wind, grass and water, read from the saddle before any map.</figcaption>
+          </figure>
+        )}
+        {CITY_LINKS[s].items.map((it) => (
+          <a href={it.href}><span class="m">{it.meta}</span><span class="t">{it.title}</span></a>
+        ))}
+      </div>
+    ))}
+  </div>
+  <div class="cover__credit">Terrain produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA · Streets and water © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</div>
+</section>
+
+<script>
+  const cover = document.getElementById('cover') as HTMLElement | null;
+  const canvas = document.getElementById('coverCanvas') as HTMLCanvasElement | null;
+  const placeEl = document.getElementById('coverPlace');
+  const ctx = canvas?.getContext('2d');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---- (old split-flap name, kept off: the slogan replaced the name) ----
+  const nameEl = null as HTMLElement | null;
+  if (nameEl && !reduce) {
+    const chars = [...nameEl.querySelectorAll<HTMLElement>('.ch')];
+    const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const start = performance.now();
+    const timers: number[] = [];
+    chars.forEach((s, i) => {
+      if (s.dataset.c === ' ') return;
+      const stopAt = 500 + i * 110;
+      timers[i] = window.setInterval(() => {
+        if (performance.now() - start >= stopAt) {
+          s.textContent = s.dataset.c!; s.classList.remove('flip'); void s.offsetWidth; s.classList.add('flip', 'done');
+          window.clearInterval(timers[i]);
+          return;
+        }
+        s.textContent = ABC[Math.floor(Math.random() * 26)];
+        s.classList.remove('flip'); void s.offsetWidth; s.classList.add('flip');
+      }, 70);
+    });
+  }
+
+  type City = {
+    name: string; landmark: string; lat: number; lon: number;
+    contour: { half: number; interval: number; lines: number[][] };
+    fabric: { half: number; water: number[][]; major?: number[][]; mid?: number[][]; minor?: number[][] };
+    nolli?: { src: string; halfW: number; halfH: number };
+  };
+  type Drawn = { city: City; contour: Path2D; water: Path2D; img: HTMLImageElement | null; roads: Path2D[] | null };
+  const loadImg = (src?: string) => new Promise<HTMLImageElement | null>((res) => {
+    if (!src) return res(null);
+    const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src;
+  });
+
+  const toPath = (lines: number[][]) => {
+    const p = new Path2D();
+    for (const l of lines) {
+      p.moveTo(l[0], l[1]);
+      for (let i = 2; i < l.length; i += 2) p.lineTo(l[i], l[i + 1]);
+    }
+    return p;
+  };
+
+  if (cover && canvas && ctx) {
+    const slugs = (cover.dataset.cities || '').split(',').filter(Boolean);
+    const cache = new Map<string, Promise<Drawn | null>>();
+    const load = (slug: string) => {
+      if (!cache.has(slug)) {
+        cache.set(slug, fetch(`/cover/${slug}.json`).then((r) => (r.ok ? r.json() : null)).then(async (c: City | null) => c && ({
+          city: c, contour: toPath(c.contour.lines), water: toPath(c.fabric.water), img: await loadImg(c.nolli?.src),
+          roads: c.fabric.major?.length ? [toPath(c.fabric.major), toPath(c.fabric.mid || []), toPath(c.fabric.minor || [])] : null,
+        })).catch(() => null));
+      }
+      return cache.get(slug)!;
+    };
+
+    let w = 0, h = 0, dpr = 1;
+    const resize = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = canvas.clientWidth; h = canvas.clientHeight;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+    };
+
+    // timeline per city (ms)
+    // faster auto-play (user 2026-12-11): 16.4 s -> 8.5 s per city; a clicked city still holds while its list is open
+    const T_CONTOUR = 3800, T_X = 900, T_FABRIC = 3200, T_OUT = 600;
+    const T_CITY = T_CONTOUR + T_X + T_FABRIC + T_OUT;
+    const DARK = [10, 10, 10], LIGHT = [242, 240, 234];
+    const mix = (a: number[], b: number[], t: number) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+    const ease = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+
+    // One frame for every city (user 2026-12-11: same scale, to compare terrain and fabric).
+    // FRAME = metres shown from top to bottom of the cover; options shown to the user: 1500 / 3000 / 5000.
+    const FRAME = 5000; // user chose 5 km (2026-12-11)
+    const view = (heightM: number) => {
+      // metres -> pixels; landmark sits right of centre, clear of the slogan
+      const s = h / heightM;
+      ctx.setTransform(s * dpr, 0, 0, s * dpr, w * 0.5 * dpr, h * 0.5 * dpr);   // centred; the frame fills the whole cover
+      return s;
+    };
+
+    const drawContour = (d: Drawn, widthM: number, alpha: number) => {
+      const s = view(widthM);
+      ctx.lineWidth = 0.9 / s;
+      ctx.strokeStyle = `rgba(236,235,230,${0.55 * alpha})`;
+      ctx.stroke(d.contour);
+    };
+    const drawFabric = (d: Drawn, widthM: number, alpha: number) => {
+      const s = view(widthM);
+      // terrain stays under the streets (user 2026-12-11: roads are enough, keep the contours) so both read in one frame
+      ctx.strokeStyle = `rgba(140,125,105,${0.12 * alpha})`; ctx.lineWidth = 0.6 / s; ctx.stroke(d.contour);   // barely there: just a trace to align by (user 2026-12-11)
+      // Nolli figure-ground (not used: user 2026-12-11 "道路就够了 不需要建筑")
+      const n = d.city.nolli;
+      if (d.img && n) {
+        ctx.globalAlpha = alpha; ctx.globalCompositeOperation = 'multiply'; ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(d.img, -n.halfW, -n.halfH, n.halfW * 2, n.halfH * 2);
+        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+      } else if (d.roads) {
+        // fallback until the city's building map exists: street lines
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.strokeStyle = `rgba(16,16,16,${0.35 * alpha})`; ctx.lineWidth = 0.6 / s; ctx.stroke(d.roads[2]);
+        ctx.strokeStyle = `rgba(16,16,16,${0.6 * alpha})`; ctx.lineWidth = 1.2 / s; ctx.stroke(d.roads[1]);
+        ctx.strokeStyle = `rgba(16,16,16,${0.9 * alpha})`; ctx.lineWidth = 2.2 / s; ctx.stroke(d.roads[0]);
+      }
+      ctx.strokeStyle = `rgba(16,16,16,${0.35 * alpha})`; ctx.lineWidth = 0.8 / s; ctx.stroke(d.water);
+    };
+
+    let shown = '', offset = 0, curK = -1, sloganK = -1;
+    const barEl = document.getElementById('coverBar');
+    const slogans = [...cover.querySelectorAll<HTMLElement>('.cover__slogan')];
+    const cityBtns = [...cover.querySelectorAll<HTMLButtonElement>('.cover__city')];
+    const panel = document.getElementById('coverPanel');
+    const lists = [...cover.querySelectorAll<HTMLElement>('.cover__list')];
+    const openPanel = (k: number) => {
+      const has = lists[k] && lists[k].children.length > 0;
+      lists.forEach((l, i) => (l.hidden = i !== k));
+      if (panel) panel.hidden = !has;
+      // the Chifeng film plays only while its panel is open
+      cover.querySelectorAll<HTMLVideoElement>('.cover__film video').forEach((v) => {
+        const open = !!panel && !panel.hidden && !(v.closest('.cover__list') as HTMLElement).hidden;
+        if (open) v.play().catch(() => {}); else v.pause();
+      });
+    };
+    cityBtns.forEach((b) => b.addEventListener('click', () => {
+      const k = Number(b.dataset.k);
+      const nowT = performance.now();
+      // jump so city k is showing its streets now
+      const target = k * T_CITY + T_CONTOUR + T_X;
+      const cur = (nowT + offset) % (T_CITY * slugs.length);
+      offset += target - cur;
+      if (panel && !panel.hidden && lists[k] && !lists[k].hidden) { panel.hidden = true; openPanel(-1); return; } // second click closes
+      openPanel(k);
+    }));
+    let lastRaw = 0;
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && panel) panel.hidden = true; });
+    const frame = async (raw: number) => {
+      // while a city's list is open, hold that city (time stands still)
+      if (panel && !panel.hidden && lastRaw) offset -= raw - lastRaw;
+      lastRaw = raw;
+      const now = raw + offset;
+      const k = Math.floor(now / T_CITY) % slugs.length;
+      if (k !== curK) { curK = k; cityBtns.forEach((b, i) => b.classList.toggle('on', i === k)); if (panel && !panel.hidden) openPanel(k); }
+      const t = now % T_CITY;
+      const d = await load(slugs[k]);
+      load(slugs[(k + 1) % slugs.length]); // prefetch next
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (!d) return;
+      const c = d.city;
+      // u: 0 = contour scene (dark), 1 = fabric scene (light)
+      const u = t < T_CONTOUR ? 0 : t < T_CONTOUR + T_X ? ease((t - T_CONTOUR) / T_X) : 1;
+      const out = t > T_CITY - T_OUT ? ease((t - (T_CITY - T_OUT)) / T_OUT) : 0;  // fade back to dark before next city
+      const bg = mix(DARK, LIGHT, u * (1 - out));
+      cover.style.setProperty('--cover-bg', `rgb(${bg.join(',')})`);
+      cover.classList.toggle('light', u * (1 - out) > 0.5);
+      // zoom: contour from the full terrain window down to the street window, then streets keep closing in
+      // terrain closes in from the 26 km window to FRAME; streets then hold FRAME (slight drift only)
+      // terrain zooms from the 18 km window to FRAME in 2.5 s, then both scenes hold the same FRAME
+      const cw0 = c.contour.half * 2 * (h / Math.max(w, 1)), cw1 = FRAME, fw1 = FRAME;
+      const pc = reduce ? 1 : ease(Math.min(1, t / 2500));
+      const pf = 0;
+      if (barEl) { barEl.style.opacity = pc >= 1 ? '1' : '0'; barEl.querySelector('i')!.style.width = `${(h / FRAME) * 1000}px`; }
+      if (k !== sloganK) { sloganK = k; slogans.forEach((p, i) => p.classList.toggle('on', i === k % slogans.length)); }
+      const contourW = cw0 * Math.pow(cw1 / cw0, pc);
+      const fabricW = cw1 * Math.pow(fw1 / cw1, pf);
+      if (u < 1) drawContour(d, contourW, 1 - u);
+      if (u > 0) drawFabric(d, fabricW, u * (1 - out));
+      const label = `${c.name} · ${c.landmark} · ${Math.abs(c.lat).toFixed(3)}°${c.lat >= 0 ? 'N' : 'S'} ${Math.abs(c.lon).toFixed(3)}°${c.lon >= 0 ? 'E' : 'W'}`;
+      if (placeEl && shown !== label) { placeEl.textContent = label; shown = label; }
+    };
+
+    resize();
+    window.addEventListener('resize', resize);
+    let last = -1e9, busy = false;
+    const gap = reduce ? 250 : 40;
+    const loop = (now: number) => {
+      if (!busy && now - last > gap && window.scrollY < h) {
+        busy = true; last = now;
+        frame(now).finally(() => { busy = false; });
+      }
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+</script>

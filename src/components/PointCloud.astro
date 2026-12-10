@@ -1,0 +1,80 @@
+---
+// Rotatable point cloud (three.js). Data: public/pointcloud/<name>.bin + .json,
+// built by _notes/scripts/pointcloud/build_koshoin_points.py (z-up, metres, centred).
+interface Props { name: string; title: string; caption?: string; mb: number; }
+const { name, title, caption, mb } = Astro.props;
+---
+<figure class="pc" data-pc={name}>
+  <div class="pc__stage">
+    <canvas class="pc__canvas" aria-label={`${title}: 3D point cloud, drag to rotate`}></canvas>
+    <button type="button" class="pc__load">Load 3D model <span>({mb} MB)</span></button>
+    <p class="pc__hint" hidden>Drag to rotate · scroll or pinch to zoom · right-drag to pan</p>
+  </div>
+  <figcaption><strong>{title}</strong>{caption && <> {caption}</>}</figcaption>
+</figure>
+
+<script>
+  type Meta = { count: number; min: number[]; scale: number[] };
+  const start = async (fig: HTMLElement) => {
+    const name = fig.dataset.pc!;
+    const canvas = fig.querySelector<HTMLCanvasElement>('.pc__canvas')!;
+    const btn = fig.querySelector<HTMLButtonElement>('.pc__load')!;
+    const hint = fig.querySelector<HTMLElement>('.pc__hint')!;
+    btn.disabled = true; btn.textContent = 'Loading…';
+    const [THREE, { OrbitControls }, meta, buf] = await Promise.all([
+      import('three'),
+      import('three/examples/jsm/controls/OrbitControls.js'),
+      fetch(`/pointcloud/${name}.json`).then((r) => r.json() as Promise<Meta>),
+      fetch(`/pointcloud/${name}.bin`).then((r) => r.arrayBuffer()),
+    ]);
+    const n = meta.count;
+    const q = new Uint16Array(buf, 0, n * 3);
+    const c = new Uint8Array(buf, n * 6, n * 3);
+    const pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) pos[i * 3 + k] = meta.min[k] + q[i * 3 + k] * meta.scale[k];
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(c, 3, true));
+    geo.computeBoundingSphere();
+    const R = geo.boundingSphere!.radius;
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0e0e0e);
+    const cam = new THREE.PerspectiveCamera(45, 1, R / 500, R * 20);
+    cam.up.set(0, 0, 1);                       // data is z-up
+    cam.position.set(R * 1.1, -R * 1.2, R * 0.8);
+    const mat = new THREE.PointsMaterial({ size: R / 450, vertexColors: true, sizeAttenuation: true });
+    scene.add(new THREE.Points(geo, mat));
+    const ctl = new OrbitControls(cam, canvas);
+    ctl.enableDamping = true; ctl.autoRotate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches; ctl.autoRotateSpeed = 0.6;
+    ctl.minDistance = R * 0.1; ctl.maxDistance = R * 5;
+    ctl.addEventListener('start', () => { ctl.autoRotate = false; });
+
+    const size = () => {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+    };
+    size(); new ResizeObserver(size).observe(canvas);
+    let visible = true;
+    new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(canvas);
+    renderer.setAnimationLoop(() => { if (!visible) return; ctl.update(); renderer.render(scene, cam); });
+    btn.remove(); hint.hidden = false;
+  };
+  document.querySelectorAll<HTMLElement>('.pc').forEach((fig) => {
+    fig.querySelector('.pc__load')?.addEventListener('click', () => start(fig), { once: true });
+  });
+</script>
+
+<style>
+  .pc { margin: 0; }
+  .pc__stage { position: relative; aspect-ratio: 16 / 9; background: #0e0e0e; }
+  .pc__canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+  .pc__canvas:active { cursor: grabbing; }
+  .pc__load { position: absolute; inset: 0; margin: auto; width: max-content; height: max-content; font: 500 .85rem var(--mono); letter-spacing: .05em; color: #ecebe6; background: none; border: 1px solid #ecebe6; padding: .8rem 1.2rem; cursor: pointer; }
+  .pc__load:hover { color: #ff5a36; border-color: #ff5a36; }
+  .pc__load span { opacity: .6; }
+  .pc__hint { position: absolute; left: 1rem; bottom: .8rem; margin: 0; font: .7rem var(--mono); color: rgba(236,235,230,.6); pointer-events: none; }
+  .pc figcaption { margin-top: .6rem; font-size: .9rem; line-height: 1.45; }
+</style>
