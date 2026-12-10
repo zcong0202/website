@@ -11,6 +11,11 @@ permissions:
   pages: write
   id-token: write
 
+# Queue deploys instead of running two at once (2026-12-10: overlapping pushes made the Pages deploy step fail).
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
