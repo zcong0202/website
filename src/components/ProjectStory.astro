@@ -24,6 +24,7 @@ const zoom = (src) => src.replace(/\.jpg$/, '@zoom.jpg');
           </button>
         </figure>
       ))}
+      {s.explore && <slot />}
       {s.tail && <p class="story__lead">{s.tail}</p>}
     </section>
   ))}

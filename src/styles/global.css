@@ -178,7 +178,7 @@ video.opening__media { object-fit: contain; cursor: pointer; }
 .reveal.in { opacity: 1; transform: none; }
 .proj .closing { display: grid; gap: 3rem 5rem; grid-template-columns: minmax(0, 1fr); max-width: 72rem; margin: 0 auto 2rem; }
 @media (min-width: 900px) { .proj .closing { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
-.proj h2.lower { font-family: var(--sans); font-weight: 600; font-size: 1.6rem; letter-spacing: -0.01em; text-transform: lowercase; margin: 0 0 1.25rem; padding: 0; border: 0; }
+.proj h2.lower { font-family: var(--sans); font-weight: 600; font-size: 1.6rem; letter-spacing: -0.01em; margin: 0 0 1.25rem; padding: 0; border: 0; }
 .proj .filmlink { display: block; color: var(--text); text-decoration: none; }
 .proj .filmlink img { display: block; width: 100%; height: auto; margin-bottom: 0.6rem; }
 .proj .filmlink:hover span { text-decoration: underline; }
@@ -471,3 +471,9 @@ header.site .navbtn { display: none; }
   body .pubdetail .vt__title { font-size: 1.19rem; }
   body .hsec__h { font-size: 1.75rem; }
 }
+
+/* A1: the exploded layers replace the hero (user 2026-12-11) */
+.proj .opening--layers { background: transparent; margin-top: -1rem; }
+/* full-bleed sections use 100vw, which includes the scrollbar on desktop: clip the 8 px sideways scroll
+   (on html it moves to the viewport, so position: sticky keeps working) */
+html { overflow-x: hidden; }

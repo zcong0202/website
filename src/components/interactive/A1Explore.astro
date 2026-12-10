@@ -1,0 +1,527 @@
+---
+// A1 Porous City: explore the test plot (2026-12-11).
+// One MapLibre map (no third-party base map, user 2026-12-11) and a side panel with two cards:
+//  - Well: every well record used in kriging v07 is clickable. Wells are drawn only on a 250 m grid
+//    (dots arranged inside their square, not at the real spot; no addresses or names). The card draws
+//    the well's soil column (top surface layer, permeable deposits, clay below).
+//  - Cell: volume of covered permeable deposits in one 30 m cell = 900 m² × imperviousness × thickness.
+//    Sliders change the inputs; clicking a cell on the map loads its kriged values.
+// Below the map: views (Region / City / Test plot), layer toggles, and a minimum-volume slider that
+// counts the remaining sites. Flood-prone ground (TWI-derived, 5 classes, test plot only, shown when zoomed in)
+// was added on the user's request (2026-12-11), credited as not flood probability; a second slider filters
+// sites by their flood-prone share, and "Reset" sets both sliders to the book's screen (69 sites).
+// Data: public/projects/porous-city/map/ (scripts: _notes/scripts/a1_map/, _notes/scripts/a1_web_v2/).
+const base = '/projects/porous-city/map';
+---
+<div class="a1x" data-base={base}>
+  <!-- The book's "Where to start" column as cards (text from the book; card 2 says "step 2" for "page 6").
+       Each card switches its layer on the map; the last applies the book's rule. Replaces the static p7 figure (user 2026-12-11). -->
+  <div class="a1x__cards" role="group" aria-label="Where to start">
+    <button type="button" class="a1x__c" data-card="flood" aria-pressed="true"><img src="/projects/porous-city/story/p7-flood.jpg" alt="" loading="lazy" /><span><b>1 Flood-prone ground</b>Darker blue: the terrain makes water more likely to collect.</span></button>
+    <i class="a1x__op" aria-hidden="true">+</i>
+    <button type="button" class="a1x__c" data-card="cells" aria-pressed="true"><img src="/projects/porous-city/story/p7-volume.jpg" alt="" loading="lazy" /><span><b>2 Covered permeable deposits</b>Our result from step 2. Larger circle: larger volume.</span></button>
+    <i class="a1x__op" aria-hidden="true">+</i>
+    <button type="button" class="a1x__c" data-card="sites" aria-pressed="true"><img src="/projects/porous-city/story/p7-sites.jpg" alt="" loading="lazy" /><span><b>3 Sites that could change</b>Parking lots, vacant lots and industrial sites.</span></button>
+    <i class="a1x__op" aria-hidden="true">=</i>
+    <!-- The result card holds the two conditions as sliders; it opens at the book's rule (69) and recounts as they move (user 2026-12-11). -->
+    <div class="a1x__c a1x__c--n">
+      <b class="big" data-o="nsites">69</b>
+      <p class="a1x__cond" data-o="cond">of 665 mapped sites meet both conditions. These are places to study first.</p>
+      <label class="a1x__minv"><span>1 Flood-prone share ≥ <output data-o="minf">50</output>%</span>
+        <input type="range" min="0" max="100" step="1" value="50" data-f="f" /></label>
+      <label class="a1x__minv"><span>2 Covered volume ≥ <output data-o="minv">1,304</output> m³</span>
+        <input type="range" min="0" max="4000" step="0.1" value="1303.8" data-f="v" /></label>
+      <p class="a1x__count"><button type="button" class="a1x__rule">Reset</button><button type="button" class="a1x__reset">All sites</button></p>
+    </div>
+  </div>
+  <p class="a1x__lead">Click a card to switch its layer. Click a well to read its layers, or a 30 m cell to see how its volume is calculated.</p>
+
+  <div class="a1x__body">
+    <div class="a1x__mapwrap">
+      <div class="a1x__map" role="application" aria-label="Map of the Chicago test plot: imperviousness, sand, covered permeable deposits, sites and wells"></div>
+      <p class="a1x__maphint" aria-hidden="true">Scroll or pinch to zoom · drag to move</p>
+      <div class="a1x__mlegend" aria-hidden="true">
+        <span><i class="plot"></i>Test plot, 25 km²</span>
+        <p>Covered volume, one dot per 30 m cell</p>
+        <span class="cert"><b style="opacity:.85"></b><b style="opacity:.55"></b><b style="opacity:.3"></b><b style="opacity:.1"></b>darker = closer to wells, more certain</span>
+        <p class="tw">Flood-prone ground (TWI class)</p>
+        <span class="ramp"><b style="background:#bee8ff"></b><b style="background:#73dfff"></b><b style="background:#00c5ff"></b><b style="background:#00a9e6"></b><b style="background:#0084a8"></b>1 → 5</span>
+        <span class="sz"><i style="width:.35rem;height:.35rem"></i><i style="width:.6rem;height:.6rem"></i><i style="width:.9rem;height:.9rem"></i>larger = more volume</span>
+      </div>
+      <div class="a1x__views" role="group" aria-label="Map view">
+        <button type="button" data-view="region">Region</button>
+        <button type="button" data-view="city">City</button>
+        <button type="button" data-view="plot" aria-pressed="true">Test plot</button>
+      </div>
+    </div>
+
+    <aside class="a1x__panel">
+      <section class="a1x__card a1x__well" aria-live="polite">
+        <p class="a1x__ch">Well <b class="a1x__wn">—</b><span class="a1x__wsq"></span></p>
+        <svg class="a1x__col" viewBox="0 0 300 230" role="img" aria-label="Soil column of the selected well"></svg>
+        <ul class="a1x__key">
+          <li><i class="k-top"></i>Top surface layer</li>
+          <li><i class="k-perm"></i>Permeable deposits</li>
+          <li><i class="k-clay"></i>Clay</li>
+        </ul>
+      </section>
+
+      <section class="a1x__card a1x__cell">
+        <p class="a1x__ch">One 30 m cell <span class="a1x__csrc">example</span></p>
+        <svg class="a1x__block" viewBox="0 0 260 150" aria-hidden="true"></svg>
+        <label class="a1x__sl"><span>Impervious cover</span><input type="range" min="0" max="100" step="1" value="36" data-k="i" /><output data-o="i">36%</output></label>
+        <label class="a1x__sl"><span>Sand layer thickness</span><input type="range" min="0" max="8" step="0.01" value="4.21" data-k="th" /><output data-o="th">4.2 m</output></label>
+        <p class="a1x__eq"><span>900 m²</span> × <span data-o="i2">0.36</span> × <span data-o="th2">4.2 m</span> = <b data-o="v">1,364 m³</b></p>
+        <p class="a1x__eqk"><span>cell area</span><span>impervious</span><span>sand thickness</span><span>covered volume</span></p>
+        <p class="a1x__se" data-o="se"></p>
+      </section>
+    </aside>
+  </div>
+
+  <div class="a1x__strip">
+    <p class="a1x__sh">All <span class="a1x__nw"></span> well records, by thickness of permeable deposits</p>
+    <div class="a1x__bars" role="group" aria-label="All well records, sorted by thickness"></div>
+  </div>
+
+  <div class="a1x__controls">
+    <div class="a1x__toggles" role="group" aria-label="Show or hide map layers">
+      <button type="button" aria-pressed="false" data-layer="sat"><i style="background:linear-gradient(135deg,#5d6b4f,#a9a38a)"></i>Satellite</button>
+      <button type="button" aria-pressed="true" data-layer="imp"><i style="background:#8c8c8c"></i>Imperviousness</button>
+      <button type="button" aria-pressed="true" data-layer="sand"><i style="background:#e8cf62"></i>Sand</button>
+      <button type="button" aria-pressed="true" data-layer="flood"><i style="background:linear-gradient(90deg,#bee8ff,#00c5ff,#0084a8)"></i>Flood-prone ground</button>
+      <button type="button" aria-pressed="true" data-layer="cells"><i style="background:#8e4b34;border-radius:50%"></i>Covered volume</button>
+      <button type="button" aria-pressed="true" data-layer="sites"><i style="background:transparent;border:1.5px solid #5b3f8c"></i>Sites</button>
+      <button type="button" aria-pressed="true" data-layer="wells"><i style="background:#1c1c1a;border-radius:50%"></i>Wells</button>
+    </div>
+  </div>
+
+  <p class="a1x__note">Flood-prone ground: Topographic Wetness Index classes, not flood probability · Default conditions: at least half the site in classes 3–5 and covered volume at or above the test-plot median (about 1,300 m³ per cell) · Lighter dots: larger kriging error, usually far from wells · Wells shown on a 250 m grid, not at their exact location</p>
+  <p class="a1x__src">Imperviousness: NLCD 2011 (USGS/MRLC) · Sand: ISGS stack-unit map and 2016 project data · Boundary: City of Chicago Data Portal · Flood-prone ground: Topographic Wetness Index, Illinois State Water Survey, Clayton Ballerine · Covered volume: kriging v07 (2026) from ISGS well records · Site outlines: 2016 project map · Satellite: USDA, USGS The National Map: Orthoimagery</p>
+</div>
+
+<script>
+  type Well = { n: number; top: [number, number]; perm: [number, number]; clay: number; th: number; sq?: number };
+  type Square = { ring: [number, number][]; wells: Well[] };
+
+  const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
+  const MAXD = 8; // depth axis, m
+
+  document.querySelectorAll<HTMLElement>('.a1x').forEach((root) => {
+    const base = root.dataset.base!;
+    const css = getComputedStyle(root);
+    const C = {
+      text: css.getPropertyValue('--text').trim() || '#2a2118',
+      muted: css.getPropertyValue('--muted').trim() || '#6e5f4c',
+      accent: css.getPropertyValue('--accent').trim() || '#2f6a86',
+      bg: css.getPropertyValue('--bg').trim() || '#efe9df',
+    };
+    const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const out = (k: string) => root.querySelectorAll<HTMLElement>(`[data-o="${k}"]`);
+    const set = (k: string, t: string) => out(k).forEach((e) => (e.textContent = t));
+
+    // ---------------- cell card ----------------
+    const si = $<HTMLInputElement>('input[data-k="i"]');
+    const sth = $<HTMLInputElement>('input[data-k="th"]');
+    const block = $<SVGSVGElement>('.a1x__block');
+    const drawCell = (src = 'example', se?: number, far?: number) => {
+      const i = Number(si.value) / 100, th = Number(sth.value);
+      const v = 900 * i * th;
+      set('i', `${Math.round(i * 100)}%`); set('i2', i.toFixed(2));
+      set('th', `${th.toFixed(1)} m`); set('th2', `${th.toFixed(1)} m`); set('v', `${fmt(v)} m³`);
+      $('.a1x__csrc').textContent = src;
+      const seEl = out('se')[0];
+      const op = se === undefined ? 0 : Math.max(0.08, Math.min(0.85, 0.85 - (se - 0.4) / 0.7 * 0.77));
+      seEl.innerHTML = se === undefined ? '' : `<i style="opacity:${op.toFixed(2)}"></i>Kriging error ± ${se.toFixed(2)} m · ${se < 0.6 ? 'close to wells, more certain' : se < 0.85 ? 'moderately certain' : 'far from wells, less certain'}`;
+      // isometric block: 30 × 30 m top, depth scaled 0–8 m
+      const ox = 130, oy = 26, a = 78, b = 30, dz = (th / MAXD) * 88;
+      const P = (x: number, y: number, z = 0) => `${(ox + (x - y) * a).toFixed(1)},${(oy + (x + y) * b + z).toFixed(1)}`;
+      const poly = (pts: string[], fill: string, extra = '') => `<polygon points="${pts.join(' ')}" fill="${fill}" ${extra}/>`;
+      const t = 6; // top slab thickness
+      let s = '';
+      // sand body, under the whole cell
+      s += poly([P(0, 1, t), P(1, 1, t), P(1, 1, t + dz), P(0, 1, t + dz)], '#d9bf55');
+      s += poly([P(1, 0, t), P(1, 1, t), P(1, 1, t + dz), P(1, 0, t + dz)], '#c4aa45');
+      // covered part of the sand (under the impervious share): darker front strip
+      s += poly([P(0, 1, t), P(i, 1, t), P(i, 1, t + dz), P(0, 1, t + dz)], '#8e4b34', 'opacity=".85"');
+      // top slab: impervious share (grey) then open ground (green)
+      s += poly([P(0, 0), P(i, 0), P(i, 1), P(0, 1)], '#8c8c8c');
+      s += poly([P(i, 0), P(1, 0), P(1, 1), P(i, 1)], '#a9b98a');
+      s += poly([P(0, 1), P(1, 1), P(1, 1, t), P(0, 1, t)], '#6f6f6f');
+      s += poly([P(1, 0), P(1, 1), P(1, 1, t), P(1, 0, t)], '#5e5e5e');
+      s += `<text x="${ox - a - 6}" y="${oy + b + 14}" text-anchor="end" class="lbl">30 m</text>`;
+      s += `<text x="${ox + a + 8}" y="${oy + 2 * b + t + dz / 2 + 4}" class="lbl">${th.toFixed(1)} m</text>`;
+      block.innerHTML = s;
+    };
+    si.addEventListener('input', () => drawCell('your values'));
+    sth.addEventListener('input', () => drawCell('your values'));
+    drawCell();
+
+    // ---------------- well card ----------------
+    const col = $<SVGSVGElement>('.a1x__col');
+    let wells: Well[] = [];
+    let squares: Square[] = [];
+    let current = 0;
+    const y = (d: number) => 14 + (Math.min(d, MAXD) / MAXD) * 200;
+    const drawWell = (w: Well) => {
+      current = w.n;
+      $('.a1x__wn').textContent = String(w.n).padStart(2, '0');
+      const mates = squares[w.sq!].wells;
+      $('.a1x__wsq').textContent = mates.length > 1 ? ` · ${mates.length} records in this 250 m square` : '';
+      // the selected well wide, its square-mates narrow on the right
+      let s = `<line x1="52" x2="52" y1="${y(0)}" y2="${y(MAXD)}" class="ax"/>`;
+      for (let d = 0; d <= MAXD; d += 2) s += `<text x="46" y="${y(d) + 4}" text-anchor="end" class="tick">${d} m</text><line x1="49" x2="52" y1="${y(d)}" y2="${y(d)}" class="ax"/>`;
+      const colm = (x: number, wd: number, ww: Well, sel: boolean) => {
+        let g = `<g class="${sel ? 'sel' : 'mate'}" data-n="${ww.n}">`;
+        if (ww.top[1] > ww.top[0]) g += `<rect x="${x}" y="${y(ww.top[0])}" width="${wd}" height="${y(ww.top[1]) - y(ww.top[0])}" class="l-top"/>`;
+        g += `<rect x="${x}" y="${y(ww.perm[0])}" width="${wd}" height="${Math.max(1, y(ww.perm[1]) - y(ww.perm[0]))}" class="l-perm"/>`;
+        g += `<rect x="${x}" y="${y(ww.clay)}" width="${wd}" height="${y(MAXD) - y(ww.clay)}" class="l-clay"/>`;
+        return g + '</g>';
+      };
+      s += colm(60, 70, w, true);
+      // labels for the permeable layer
+      const mid = (y(w.perm[0]) + y(Math.min(w.perm[1], MAXD))) / 2;
+      s += `<line x1="132" x2="142" y1="${y(w.perm[0])}" y2="${y(w.perm[0])}" class="ax"/><line x1="132" x2="142" y1="${y(Math.min(w.perm[1], MAXD))}" y2="${y(Math.min(w.perm[1], MAXD))}" class="ax"/><line x1="137" x2="137" y1="${y(w.perm[0])}" y2="${y(Math.min(w.perm[1], MAXD))}" class="ax"/>`;
+      s += `<text x="146" y="${mid - 2}" class="big">${w.th.toFixed(1)} m</text><text x="146" y="${mid + 13}" class="tick">${w.perm[0].toFixed(1)}–${w.perm[1].toFixed(1)} m deep</text>`;
+      const others = mates.filter((m) => m.n !== w.n);
+      others.forEach((m, k) => (s += colm(250 + k * 14, 10, m, false)));
+      if (others.length) s += `<text x="250" y="${y(0) - 4}" class="tick">same sq.</text>`;
+      col.innerHTML = s;
+      col.querySelectorAll<SVGGElement>('g.mate').forEach((g) => g.addEventListener('click', () => select(Number(g.dataset.n), true)));
+      root.querySelectorAll<HTMLButtonElement>('.a1x__bars button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.n) === w.n)));
+    };
+
+    // strip of all wells
+    const bars = $('.a1x__bars');
+    const buildStrip = () => {
+      const sorted = [...wells].sort((a, b) => b.th - a.th);
+      $('.a1x__nw').textContent = String(wells.length);
+      bars.innerHTML = sorted.map((w) => {
+        const top = (w.perm[0] / MAXD) * 100, h = Math.max(2, ((Math.min(w.perm[1], MAXD) - w.perm[0]) / MAXD) * 100);
+        return `<button type="button" data-n="${w.n}" aria-label="Well ${w.n}: ${w.th.toFixed(1)} m of permeable deposits" style="--t:${top}%;--h:${h}%"><span></span></button>`;
+      }).join('');
+      bars.querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.addEventListener('click', () => select(Number(b.dataset.n), true)));
+    };
+
+    // ---------------- map ----------------
+    let map: any = null;
+    let selectWellOnMap = (_n: number, _fly: boolean) => {};
+    const select = (n: number, fly = false) => {
+      const w = wells.find((x) => x.n === n);
+      if (!w) return;
+      drawWell(w);
+      selectWellOnMap(n, fly);
+    };
+
+    const VIEWS: Record<string, [[number, number], [number, number]]> = {
+      region: [[-87.95, 41.45], [-87.45, 42.05]],
+      city: [[-87.94, 41.64], [-87.52, 42.03]],
+      plot: [[-87.6062, 41.7074], [-87.5651, 41.7811]],
+    };
+
+    const init = async () => {
+      const [{ default: maplibregl }, meta, ws, cellsRaw] = await Promise.all([
+        import('maplibre-gl'),
+        fetch(`${base}/meta.json`).then((r) => r.json()),
+        fetch(`${base}/wells.json`).then((r) => r.json()),
+        fetch(`${base}/cells.json`).then((r) => r.json()),
+      ]);
+      await import('maplibre-gl/dist/maplibre-gl.css');
+
+      squares = ws.squares;
+      wells = squares.flatMap((s: Square, k: number) => s.wells.map((w) => ({ ...w, sq: k })));
+      buildStrip();
+
+      // well dots arranged inside their 250 m square (not real positions)
+      const lerp = (r: [number, number][], u: number, v: number) => {
+        const [a, b, c, d] = r;
+        const x = (1 - v) * ((1 - u) * a[0] + u * b[0]) + v * ((1 - u) * d[0] + u * c[0]);
+        const yy = (1 - v) * ((1 - u) * a[1] + u * b[1]) + v * ((1 - u) * d[1] + u * c[1]);
+        return [x, yy];
+      };
+      const dotFeats: any[] = [], sqFeats: any[] = [];
+      squares.forEach((s, k) => {
+        sqFeats.push({ type: 'Feature', properties: { k, n: s.wells.length }, geometry: { type: 'Polygon', coordinates: [[...s.ring, s.ring[0]]] } });
+        const m = s.wells.length, cols = Math.ceil(Math.sqrt(m)), rows = Math.ceil(m / cols);
+        s.wells.forEach((w, j) => {
+          const u = (0.5 + (j % cols)) / cols, v = (0.5 + Math.floor(j / cols)) / rows;
+          dotFeats.push({ type: 'Feature', id: w.n, properties: { n: w.n, th: w.th }, geometry: { type: 'Point', coordinates: lerp(s.ring, u, v) } });
+        });
+      });
+      const cols: string[] = cellsRaw.cols;
+      const ix = (c: string) => cols.indexOf(c);
+      const cellFeats = cellsRaw.rows.map((r: number[]) => ({
+        type: 'Feature', properties: { v: r[ix('v')], th: r[ix('th')], i: r[ix('i')], se: r[ix('se')], far: r[ix('far')] },
+        geometry: { type: 'Point', coordinates: [r[0], r[1]] },
+      }));
+
+      const mapEl = $('.a1x__map');
+      map = new maplibregl.Map({
+        container: mapEl,
+        style: { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': C.bg } }] },
+        bounds: VIEWS.plot, fitBoundsOptions: { padding: 20 },
+        attributionControl: false, cooperativeGestures: window.matchMedia('(hover: none)').matches,
+        maxBounds: [[-88.4, 41.2], [-87.0, 42.3]], minZoom: 8, maxZoom: 17, dragRotate: false, pitchWithRotate: false,
+      });
+      map.touchZoomRotate.disableRotation();
+      map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+      map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
+      // one click back to the test plot, where all the data sit
+      map.addControl({
+        onAdd() {
+          const d = document.createElement('div'); d.className = 'maplibregl-ctrl maplibregl-ctrl-group';
+          d.innerHTML = '<button type="button" class="a1x__home" title="Back to the test plot" aria-label="Back to the test plot"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M5 3h4l2 2h4v12H5z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="11" r="1.8" fill="currentColor"/></svg></button>';
+          d.querySelector('button')!.addEventListener('click', () => {
+            root.querySelectorAll('[data-view]').forEach((x) => x.setAttribute('aria-pressed', String((x as HTMLElement).dataset.view === 'plot')));
+            map.fitBounds(VIEWS.plot, { padding: 20, duration: 800 });
+          });
+          return d;
+        },
+        onRemove() {},
+      }, 'top-right');
+
+      map.on('load', () => {
+        map.addSource('imp', { type: 'image', url: `${base}/impervious.png`, coordinates: meta.impervious });
+        map.addLayer({ id: 'imp', type: 'raster', source: 'imp', paint: { 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 10, 0.8, 12.5, 0.35, 15, 0.2], 'raster-resampling': 'nearest', 'raster-fade-duration': 0 } });
+        map.addSource('sand', { type: 'geojson', data: `${base}/sand.geojson` });
+        map.addLayer({ id: 'sand', type: 'fill', source: 'sand', paint: { 'fill-color': '#e8cf62', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 10, 0.55, 13, 0.25] } });
+        map.addSource('boundary', { type: 'geojson', data: `${base}/boundary.geojson` });
+        map.addLayer({ id: 'boundary', type: 'line', source: 'boundary', paint: { 'line-color': C.accent, 'line-width': 1.4, 'line-dasharray': [3, 2] } });
+
+        map.addSource('flood', { type: 'image', url: `${base}/flood.png`, coordinates: meta.flood });
+        map.addLayer({ id: 'flood', type: 'raster', source: 'flood', minzoom: 11.5,
+          paint: { 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 11.5, 0, 12.2, 0.7], 'raster-resampling': 'nearest', 'raster-fade-duration': 0 } });
+        map.addSource('cells', { type: 'geojson', data: { type: 'FeatureCollection', features: cellFeats } });
+        // one layer; fill fades with the kriging standard error (user 2026-12-11: a gradient, not solid vs hollow)
+        map.addLayer({ id: 'cells', type: 'circle', source: 'cells', minzoom: 11.5,
+          paint: { 'circle-color': '#8e4b34', 'circle-opacity': ['interpolate', ['linear'], ['get', 'se'], 0.4, 0.85, 1.1, 0.08],
+            'circle-stroke-color': '#8e4b34', 'circle-stroke-width': 0.5, 'circle-stroke-opacity': 0.55,
+            'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 12, ['*', 0.0006, ['get', 'v']], 16, ['*', 0.0085, ['get', 'v']]] } });
+
+        map.addSource('sites', { type: 'geojson', data: `${base}/sites.geojson` });
+        map.addLayer({ id: 'sites-fill', type: 'fill', source: 'sites', minzoom: 11, paint: { 'fill-color': '#5b3f8c', 'fill-opacity': 0.1 } });
+        map.addLayer({ id: 'sites', type: 'line', source: 'sites', minzoom: 11, paint: { 'line-color': '#5b3f8c', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.6, 16, 1.6] } });
+
+        map.addSource('plot', { type: 'geojson', data: `${base}/plot.geojson` });
+        map.addLayer({ id: 'plot', type: 'line', source: 'plot', paint: { 'line-color': C.text, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1.2, 15, 2.4], 'line-opacity': 0.85 } });
+        map.addSource('wsq', { type: 'geojson', data: { type: 'FeatureCollection', features: sqFeats } });
+        map.addLayer({ id: 'wsq-line', type: 'line', source: 'wsq', minzoom: 11, paint: { 'line-color': C.text, 'line-width': 0.8, 'line-opacity': 0.6 } });
+        map.addSource('wells', { type: 'geojson', data: { type: 'FeatureCollection', features: dotFeats } });
+        map.addLayer({ id: 'wells', type: 'circle', source: 'wells', minzoom: 11,
+          paint: { 'circle-color': ['case', ['boolean', ['feature-state', 'sel'], false], C.accent, C.text],
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, ['case', ['boolean', ['feature-state', 'sel'], false], 5, 3], 16, ['case', ['boolean', ['feature-state', 'sel'], false], 9, 6]],
+            'circle-stroke-color': C.bg, 'circle-stroke-width': 1.5 } });
+
+        // ---- interaction ----
+        const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: 'a1x__pop', offset: 8 });
+        const hoverable = ['wells', 'cells', 'sites-fill'];
+        map.on('mousemove', (e: any) => {
+          const f = map.queryRenderedFeatures(e.point, { layers: hoverable.filter((l) => map.getLayer(l) && map.getLayoutProperty(l, 'visibility') !== 'none') })[0];
+          map.getCanvas().style.cursor = f ? 'pointer' : '';
+          if (!f) return popup.remove();
+          const p = f.properties;
+          const html = f.layer.id === 'wells'
+            ? `<b>Well ${String(p.n).padStart(2, '0')}</b><br>${Number(p.th).toFixed(1)} m of permeable deposits`
+            : f.layer.id === 'sites-fill'
+            ? `<b>Site · ${fmt(p.a)} m²</b><br>${Math.round(p.f)}% flood-prone (classes 3–5)<br>${fmt(p.v)} m³ covered per cell${p.study ? '<br><span>one of the 69 to study first</span>' : ''}`
+            : `<b>${fmt(p.v)} m³</b> covered<br>${p.i}% impervious · ${Number(p.th).toFixed(1)} m thick<br><span>kriging error ± ${Number(p.se).toFixed(2)} m</span>`;
+          popup.setLngLat(e.lngLat).setHTML(html).addTo(map);
+        });
+        map.on('mouseout', () => popup.remove());
+        map.on('click', (e: any) => {
+          const f = map.queryRenderedFeatures(e.point, { layers: hoverable.filter((l) => map.getLayoutProperty(l, 'visibility') !== 'none') })[0];
+          if (!f) return;
+          const p = f.properties;
+          if (f.layer.id === 'wells') return select(Number(p.n));
+          if (f.layer.id === 'sites-fill') return;
+          si.value = String(p.i); sth.value = String(p.th);
+          drawCell('from the map', Number(p.se), Number(p.far));
+          root.querySelector('.a1x__cell')!.classList.remove('flash'); void (root.querySelector('.a1x__cell') as HTMLElement).offsetWidth;
+          root.querySelector('.a1x__cell')!.classList.add('flash');
+        });
+
+        let selId: number | null = null;
+        selectWellOnMap = (n, fly) => {
+          if (selId !== null) map.setFeatureState({ source: 'wells', id: selId }, { sel: false });
+          selId = n; map.setFeatureState({ source: 'wells', id: n }, { sel: true });
+          if (fly) {
+            const f = dotFeats.find((d) => d.id === n);
+            if (f) map.easeTo({ center: f.geometry.coordinates, zoom: Math.max(map.getZoom(), 13.5), duration: 700 });
+          }
+        };
+        // start with the thickest record
+        select([...wells].sort((a, b) => b.th - a.th)[0].n);
+      });
+
+      // ---- views, layers, min volume ----
+      root.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((b) => b.addEventListener('click', () => {
+        root.querySelectorAll('[data-view]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        map.fitBounds(VIEWS[b.dataset.view!], { padding: 20, duration: 900 });
+      }));
+      const groups: Record<string, string[]> = { imp: ['imp'], sand: ['sand'], flood: ['flood'], cells: ['cells'], sites: ['sites', 'sites-fill'], wells: ['wells', 'wsq-line'] };
+      root.querySelectorAll<HTMLButtonElement>('[data-layer]').forEach((b) => b.addEventListener('click', () => {
+        const on = b.getAttribute('aria-pressed') !== 'true';
+        b.setAttribute('aria-pressed', String(on));
+        if (b.dataset.layer === 'sat') {
+          // satellite starts off (user 2026-12-11); USGS imagery is requested only once switched on
+          if (on && !map.getSource('sat')) {
+            map.addSource('sat', { type: 'raster', tileSize: 256, maxzoom: 16,
+              tiles: ['https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'] });
+            map.addLayer({ id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-opacity': 0.9 } }, 'imp');
+          }
+          if (map.getLayer('sat')) map.setLayoutProperty('sat', 'visibility', on ? 'visible' : 'none');
+          return;
+        }
+        groups[b.dataset.layer!].forEach((l) => map.getLayer(l) && map.setLayoutProperty(l, 'visibility', on ? 'visible' : 'none'));
+      }));
+      // cards above the map drive the same layer toggles and the book's rule
+      root.querySelectorAll<HTMLButtonElement>('[data-card]').forEach((c) => c.addEventListener('click', () => {
+        const t = $<HTMLButtonElement>(`[data-layer="${c.dataset.card}"]`); t.click();
+        c.setAttribute('aria-pressed', t.getAttribute('aria-pressed')!);
+      }));
+      root.querySelectorAll<HTMLButtonElement>('[data-layer]').forEach((b) => b.addEventListener('click', () => {
+        const c = root.querySelector(`[data-card="${b.dataset.layer}"]`); if (c) c.setAttribute('aria-pressed', b.getAttribute('aria-pressed')!);
+      }));
+      const sv = $<HTMLInputElement>('input[data-f="v"]');
+      const sf = $<HTMLInputElement>('input[data-f="f"]');
+      const siteP: { v: number; f: number }[] = [];
+      const filterSites = () => {
+        const mv = Number(sv.value), mf = Number(sf.value);
+        set('minv', fmt(mv)); set('minf', String(mf));
+        set('nsites', String(siteP.filter((q) => q.v >= mv && q.f >= mf).length));
+        const book = mf === 50 && Math.abs(mv - meta.medianV) < 0.05;
+        set('cond', book ? 'of 665 mapped sites meet both conditions. These are places to study first.'
+          : mv === 0 && mf === 0 ? 'of 665 mapped sites: no conditions set.'
+          : `of 665 mapped sites have at least ${mf}% flood-prone ground and ${fmt(mv)} m³ or more covered per cell.`);
+        const flt = ['all', ['>=', ['get', 'v'], mv], ['>=', ['get', 'f'], mf]];
+        if (map.getLayer('sites')) { map.setFilter('sites', flt); map.setFilter('sites-fill', flt); }
+      };
+      fetch(`${base}/sites.geojson`).then((r) => r.json()).then((g) => { g.features.forEach((f: any) => siteP.push(f.properties)); filterSites(); });
+      sv.addEventListener('input', filterSites);
+      sf.addEventListener('input', filterSites);
+      $('.a1x__rule').addEventListener('click', () => {
+        sv.value = String(meta.medianV); sf.value = '50'; filterSites();
+        map.fitBounds(VIEWS.plot, { padding: 20, duration: 700 });
+      });
+      $('.a1x__reset').addEventListener('click', () => { sv.value = '0'; sf.value = '0'; filterSites(); });
+      sv.value = String(meta.medianV); filterSites();
+    };
+
+    // load the map library only when the section comes near the screen
+    const io = new IntersectionObserver((es) => {
+      if (es.some((e) => e.isIntersecting)) { io.disconnect(); init(); }
+    }, { rootMargin: '400px 0px' });
+    io.observe(root);
+  });
+</script>
+
+<style>
+  .a1x { margin: 4rem 0 3rem; color: var(--text); }
+  .a1x__kicker { font: 500 .78rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 .4rem; }
+  .a1x__cards { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr auto 1.35fr; align-items: stretch; gap: .5rem; margin: 0 0 1rem; }
+  .a1x__c { display: grid; grid-template-columns: 3.6rem 1fr; gap: .6rem; align-items: start; text-align: left; background: transparent; border: 1px solid var(--rule); padding: .5rem; cursor: pointer; color: var(--muted); font: .76rem/1.4 var(--sans); }
+  .a1x__c img { width: 100%; height: auto; display: block; mix-blend-mode: multiply; }
+  .a1x__c b { display: block; color: var(--text); font-weight: 600; margin-bottom: .15rem; }
+  .a1x__c[aria-pressed="false"] { opacity: .45; }
+  .a1x__c:hover { border-color: var(--text); }
+  .a1x__c--n { grid-template-columns: 1fr; cursor: default; align-content: start; gap: .35rem; }
+  .a1x__c--n:hover { border-color: var(--rule); }
+  .a1x__cond { margin: 0 0 .2rem; min-height: 2.8em; }
+  .a1x__c--n .a1x__minv { grid-template-columns: 1fr; gap: .1rem; }
+  .a1x__c--n b.big { font: 300 2.4rem/1 var(--serif, serif); margin-bottom: .3rem; }
+  .a1x__op { align-self: center; font: 300 1.4rem var(--sans); color: var(--muted); font-style: normal; }
+  @media (max-width: 767px) { .a1x__cards { grid-template-columns: 1fr; } .a1x__op { justify-self: center; line-height: 1; } }
+  .a1x__lead { font-size: 1.15rem; line-height: 1.5; margin: 0 0 1.2rem; max-width: 40rem; }
+  .a1x__body { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 1rem; align-items: stretch; }
+  .a1x__mapwrap { position: relative; min-height: 34rem; border: 1px solid var(--rule); }
+  .a1x__map { position: absolute; inset: 0; }
+  .a1x__maphint { position: absolute; left: .6rem; top: .5rem; margin: 0; font: .7rem var(--mono); color: var(--muted); pointer-events: none; z-index: 1; }
+  .a1x__mlegend { position: absolute; right: .6rem; bottom: 2.2rem; z-index: 1; background: color-mix(in srgb, var(--bg) 88%, transparent); border: 1px solid var(--rule); padding: .45rem .6rem; font: .7rem/1.5 var(--sans); color: var(--muted); display: grid; gap: .1rem; }
+  .a1x__mlegend p { margin: 0 0 .15rem; color: var(--text); font-weight: 600; }
+  .a1x__mlegend span { display: flex; align-items: center; gap: .35rem; }
+  .a1x__mlegend i { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: #8e4b34; opacity: .75; }
+  .a1x__mlegend .cert b { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: #8e4b34; border: .5px solid rgba(142,75,52,.55); }
+  .a1x__mlegend .cert { gap: .15rem; }
+  .a1x__mlegend .cert b:last-of-type { margin-right: .3rem; }
+  .a1x__mlegend .sz i { opacity: .55; }
+  .a1x__views { position: absolute; left: .6rem; bottom: 2.2rem; display: flex; gap: .3rem; z-index: 1; }
+  .a1x__views button, .a1x__toggles button {
+    font: 500 .78rem/1 var(--sans); color: var(--muted); background: var(--bg); border: 1px solid var(--rule);
+    border-radius: 999px; padding: .42rem .75rem; cursor: pointer; display: inline-flex; align-items: center; gap: .4rem;
+  }
+  .a1x__views button[aria-pressed="true"], .a1x__toggles button[aria-pressed="true"] { color: var(--text); border-color: var(--text); }
+  .a1x__toggles button[aria-pressed="false"] i { opacity: .25; }
+  .a1x__toggles i { width: .7rem; height: .7rem; display: inline-block; border-radius: 2px; }
+  .a1x button:focus-visible, .a1x input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .a1x__panel { display: grid; gap: 1rem; align-content: start; }
+  .a1x__card { border: 1px solid var(--rule); padding: .8rem .9rem; }
+  .a1x__card.flash { animation: a1x-flash .9s ease; }
+  @keyframes a1x-flash { from { background: color-mix(in srgb, var(--accent) 18%, transparent); } to { background: transparent; } }
+  .a1x__ch { margin: 0 0 .4rem; font: 600 .85rem var(--sans); }
+  .a1x__ch span { font-weight: 400; color: var(--muted); }
+  .a1x__csrc { margin-left: .35rem; font: .7rem var(--mono); }
+  .a1x__col, .a1x__block { width: 100%; height: auto; display: block; }
+  /* drawn with innerHTML, so these need :global() */
+  .a1x__col :global(.ax) { stroke: var(--muted); stroke-width: 1; }
+  .a1x__col :global(.tick), .a1x__block :global(.lbl) { font: 10px var(--mono); fill: var(--muted); }
+  .a1x__col :global(.big) { font: 600 17px var(--sans); fill: var(--text); }
+  .a1x__col :global(.l-top), .a1x__key .k-top { fill: #8c8c8c; background: #8c8c8c; }
+  .a1x__col :global(.l-perm), .a1x__key .k-perm { fill: #e8cf62; background: #e8cf62; }
+  .a1x__col :global(.l-clay), .a1x__key .k-clay { fill: #8a6f5a; background: #8a6f5a; opacity: .75; }
+  .a1x__col :global(g.mate) { opacity: .5; cursor: pointer; }
+  .a1x__col :global(g.mate:hover) { opacity: 1; }
+  .a1x__key { list-style: none; margin: .4rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .2rem .8rem; font: .72rem var(--sans); color: var(--muted); }
+  .a1x__key li { display: flex; align-items: center; gap: .3rem; margin: 0; }
+  .a1x__key i { width: .8rem; height: .6rem; display: inline-block; }
+
+  .a1x__sl { display: grid; grid-template-columns: 7.6rem 1fr 3rem; align-items: center; gap: .4rem; font: .76rem var(--sans); color: var(--muted); margin-top: .35rem; }
+  .a1x__sl input { accent-color: var(--accent); width: 100%; }
+  .a1x__sl output { font: .76rem var(--mono); color: var(--text); text-align: right; }
+  .a1x__eq { margin: .6rem 0 0; font: .82rem var(--mono); }
+  .a1x__eq b { font: 600 1rem var(--sans); color: var(--accent); }
+  .a1x__eqk { margin: .1rem 0 0; display: grid; grid-template-columns: auto auto auto 1fr; gap: .9rem; font: .62rem var(--sans); color: var(--muted); }
+  .a1x__se { margin: .45rem 0 0; font: .7rem/1.4 var(--sans); color: var(--muted); min-height: 1em; }
+  .a1x__se :global(i) { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; margin-right: .35rem; vertical-align: -.05rem; }
+  .a1x__se :global(i) { background: #8e4b34; outline: .5px solid rgba(142,75,52,.6); }
+  .a1x__mlegend i.plot { width: .9rem; height: 0; border-radius: 0; border-top: 2px solid var(--text); background: transparent; opacity: 1; }
+  :global(.a1x__home) { display: grid !important; place-items: center; color: #333; }
+
+  .a1x__strip { margin-top: 1.2rem; }
+  .a1x__sh { margin: 0 0 .4rem; font: .76rem var(--mono); color: var(--muted); }
+  .a1x__bars { display: flex; gap: 2px; height: 4.5rem; }
+  .a1x__bars :global(button) { position: relative; flex: 1; min-width: 0; padding: 0; border: 0; background: color-mix(in srgb, var(--muted) 14%, transparent); cursor: pointer; }
+  .a1x__bars :global(button span) { position: absolute; left: 0; right: 0; top: var(--t); height: var(--h); background: #e8cf62; }
+  .a1x__bars :global(button:hover span), .a1x__bars :global(button[aria-pressed="true"] span) { background: var(--accent); }
+  .a1x__bars :global(button[aria-pressed="true"]) { outline: 1px solid var(--accent); }
+
+  .a1x__controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .8rem 1.5rem; margin-top: 1.2rem; }
+  .a1x__toggles { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .a1x__minv { display: grid; grid-template-columns: 15rem 10rem; align-items: center; gap: .6rem; font: .76rem var(--sans); color: var(--muted); }
+  .a1x__minv input { accent-color: #5b3f8c; width: 100%; }
+  .a1x__filters { display: grid; gap: .3rem; }
+  .a1x__count { margin: 0; font: .76rem var(--sans); color: var(--muted); display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+  .a1x__count button { font: 500 .74rem/1 var(--sans); color: var(--text); background: transparent; border: 1px solid var(--rule); border-radius: 999px; padding: .32rem .6rem; cursor: pointer; }
+  .a1x__count button:hover { border-color: #5b3f8c; }
+  .a1x__mlegend .tw { margin-top: .3rem; }
+  .a1x__mlegend .ramp b { display: inline-block; width: .7rem; height: .55rem; }
+  .a1x__mlegend .ramp { gap: 0; }
+  .a1x__mlegend .ramp b:last-of-type { margin-right: .35rem; }
+  .a1x__count b { color: var(--text); font: 600 .9rem var(--sans); }
+  .a1x__note, .a1x__src { margin: .9rem 0 0; font: .72rem/1.45 var(--mono); color: var(--muted); }
+  .a1x__src { margin-top: .25rem; }
+
+  :global(.a1x__pop .maplibregl-popup-content) { font: .78rem/1.4 var(--sans); color: #2a2118; padding: .45rem .6rem; border-radius: 3px; }
+  :global(.a1x__pop .maplibregl-popup-content span) { color: #6e5f4c; font: .7rem var(--mono); }
+  :global(.a1x .maplibregl-ctrl-scale) { background: transparent; border-color: var(--muted); color: var(--muted); }
+
+  @media (max-width: 900px) {
+    .a1x__body { grid-template-columns: 1fr; }
+    .a1x__mapwrap { min-height: 26rem; }
+    .a1x__panel { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+    .a1x__minv { grid-template-columns: 1fr; }
+    .a1x__minv input { width: 100%; }
+    .a1x__maphint { display: none; }
+    .a1x__mlegend { bottom: auto; top: .6rem; right: auto; left: .6rem; font-size: .64rem; }
+  }
+  @media (hover: none) { .a1x__maphint { display: none; } }
+</style>

@@ -32,10 +32,9 @@ export const stories = {
       },
       {
         h: 'From map to test plot',
-        figs: [
-          f('porous-city', 'where-to-start', 'Flood-prone ground, covered permeable deposits and sites that could change, combined into a site map from 63rd to 103rd Street'),
-          f('porous-city', 'where-next', 'Wider region, design research area and the 25 km² test plot'),
-        ],
+        // The static p7 figures gave way to the interactive map (user 2026-12-11); "Where to go next" dropped (project ended).
+        figs: [],
+        explore: true,
       },
     ],
     summary: {
