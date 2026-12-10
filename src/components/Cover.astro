@@ -6,9 +6,8 @@
 //   Copernicus DEM GLO-30 and OpenStreetMap (attribution shown on the cover).
 // Name: CONG ZHENG spelled in with a split-flap effect; C and Z in their own colour.
 // Reduced motion: no flap, no zoom; the cities still alternate.
-import { siteLetter } from '../data/web-projects.js'; // website letters: GeoAI = A, book A/B/C become B/C/D (user 2026-12-11)
+import { siteLetter, webProjects } from '../data/web-projects.js'; // website letters: GeoAI = A, book A/B/C become B/C/D (user 2026-12-11)
 import { projects } from '../data/projects.js';
-import { publications } from '../data/publications.js';
 const CITY_ORDER = ['chifeng', 'chicago', 'boston', 'shanghai', 'jeddah'];
 
 // What each city leads to (user 2026-12-11: "这五个城市点进去就可以进到对应的项目或者publication").
@@ -23,7 +22,8 @@ const CITY_LINKS: Record<string, { name: string; items: { href: string; title: s
   shanghai: { name: 'Shanghai', items: byProj((p) => /THLA/.test(p.info.Affiliation)) },
   jeddah: {
     name: 'Jeddah',
-    items: publications.filter((p: any) => /flood|Riyadh/i.test(p.title)).map((p: any) => ({ href: '/publications/', title: p.title, meta: p.year || p.status || '' })),
+    // Riyadh project only, as A1 (user 2026-12-11: '没放 A1', then 'paper 不要了只留project')
+    items: webProjects.filter((p: any) => p.section === 'G').map((p: any, i: number) => ({ href: `/projects/${p.slug}/`, title: p.title, meta: `${siteLetter(p.section)}${i + 1} · ${p.info.Year}` })),
   },
 };
 // Clue per city: which chapter of the Experience page it belongs to (user 2026-12-11: "点到每个城市的时候怎么链接到我的学习成长经历 给个clue").
