@@ -1,0 +1,321 @@
+---
+// R1 Riyadh flood susceptibility explorer (2026-12-10). Standalone research project, not in the portfolio book.
+// Web version of the KAUST Urban Lab dashboard (F:\Riyadh_Flood\Dashboard, read only), after A1Explore:
+// MapLibre loaded lazily, no third-party base map, small PNG layers, toggles with opacity, legend, click panel.
+// Data: public/projects/riyadh-flood/map/ (script: _notes/scripts/riyadh-flood/build_web_data.py).
+// User 2026-12-10: all data belong to KAUST Urban Lab; it may be shown but not downloaded. So only coloured
+// PNGs (~36 m) and ~300 m cell averages are served; no GeoTIFF, no download link.
+// Defaults agreed 2026-12-10: susceptibility from 0.1 (as the original dashboard), no hazard layer, no base map,
+// "main driver" layer, ~300 m click cells. Visible text approved by the user 2026-12-10.
+// User 2026-12-10: add a satellite base map, flood depth, coordinate system, scale bar and north arrow.
+// Satellite: EOX Sentinel-2 cloudless 2023 (CC BY-NC-SA 4.0), off until switched on, like A1. Depth: rain-on-grid
+// simulation from the LUP 2027 workflow [inferred from the file name and the paper; scenario to confirm].
+const base = '/projects/riyadh-flood/map';
+---
+<div class="rx" data-base={base}>
+  <div class="rx__body">
+    <div class="rx__mapwrap">
+      <div class="rx__map" role="application" aria-label="Map of Riyadh: flood susceptibility, land cover and main drivers"></div>
+      <p class="rx__maphint" aria-hidden="true">Click the map to read a cell · scroll or pinch to zoom</p>
+      <div class="rx__legend" aria-hidden="true">
+        <div data-leg="sus"><p>Flood susceptibility</p><span class="ramp"></span><span class="ends"><span>10</span><span>100</span></span></div>
+        <div data-leg="depth" hidden><p>Modeled flood depth</p><ul class="dp"></ul></div>
+        <div data-leg="driver" hidden><p>Main driver raising the score</p><ul class="fam"></ul></div>
+        <div data-leg="lulc"><p>Land cover 2025</p><ul class="lu"></ul></div>
+      </div>
+    </div>
+
+    <aside class="rx__panel" aria-live="polite">
+      <p class="rx__ch">This cell <span class="rx__where">—</span></p>
+      <div class="rx__score">
+        <b class="rx__sus">—</b>
+        <div class="rx__bar"><span class="rx__tick"></span></div>
+        <p class="rx__sub"><span class="rx__frac"></span></p>
+      </div>
+      <p class="rx__lu"><i></i><span>—</span></p>
+      <p class="rx__dp"><i></i><span>—</span></p>
+      <p class="rx__fh">Top 10 factors at this cell</p>
+      <p class="rx__axis"><span>← lowers the score</span><span>raises the score →</span></p>
+      <ol class="rx__factors"></ol>
+      <p class="rx__empty" hidden>No score here. Pixels below 10 are not shown.</p>
+    </aside>
+  </div>
+
+  <div class="rx__controls" role="group" aria-label="Map layers">
+    <div class="rx__row"><button type="button" aria-pressed="false" data-layer="sat"><i class="sw" style="background:linear-gradient(135deg,#8a7a5c,#d8c7a0)"></i>Satellite</button>
+      <label><span class="vh">Opacity</span><input type="range" min="0" max="100" value="100" data-op="sat" /></label></div>
+    <div class="rx__row"><button type="button" aria-pressed="true" data-layer="sus"><i class="sw sus"></i>Flood susceptibility</button>
+      <label><span class="vh">Opacity</span><input type="range" min="0" max="100" value="85" data-op="sus" /></label></div>
+    <div class="rx__row"><button type="button" aria-pressed="false" data-layer="depth"><i class="sw dpt"></i>Flood depth</button>
+      <label><span class="vh">Opacity</span><input type="range" min="0" max="100" value="90" data-op="depth" /></label></div>
+    <div class="rx__row"><button type="button" aria-pressed="false" data-layer="driver"><i class="sw drv"></i>Main driver</button>
+      <label><span class="vh">Opacity</span><input type="range" min="0" max="100" value="85" data-op="driver" /></label></div>
+    <div class="rx__row"><button type="button" aria-pressed="true" data-layer="lulc"><i class="sw lulc"></i>Land cover</button>
+      <label><span class="vh">Opacity</span><input type="range" min="0" max="100" value="55" data-op="lulc" /></label></div>
+  </div>
+
+  <p class="rx__note">Flood susceptibility is a relative score from 0 to 100 given by a machine-learning model; it is not a flood probability and not a measure of risk · Factor bars are SHAP values: how far each factor pushes the cell’s score up or down, in the model’s own units, not percentage points · Values are averaged over the scored pixels of a cell about 300 m across; land cover is the most common class in the cell · Main driver: the factor family of the single factor that raises the score most · Flood depth: modeled water depth from a rain-on-grid design storm, shown from 0.05 m; the panel gives the deepest point and the wet share of the cell · Map: WGS 84 / Pseudo-Mercator (EPSG:3857), north up</p>
+  <p class="rx__src">Data © KAUST Urban Lab. Shown for viewing only; not available for download. · Satellite: Sentinel-2 cloudless 2023 by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2023), CC BY-NC-SA 4.0</p>
+</div>
+
+<script>
+  type Meta = {
+    grid: { x0: number; y0: number; dx: number; dy: number; cols: number; rows: number };
+    n: number; susScale: number; shapScale: number; image: [number, number][]; bounds: [[number, number], [number, number]];
+    factors: { id: string; name: string; unit: string; desc: string; family: string; off: number; scale: number }[];
+    families: { id: string; name: string; color: string }[];
+    lulc: Record<string, { name: string; color: string }>;
+    susStops: [number, string][]; depth: [number, string][];
+  };
+
+  const fmtV = (v: number, unit: string) => {
+    const a = Math.abs(v);
+    const s = a >= 1000 ? Math.round(v).toLocaleString('en-US') : a >= 10 ? v.toFixed(1) : v.toFixed(2);
+    return unit ? (unit === '°' ? `${s}°` : `${s} ${unit}`) : s;
+  };
+
+  document.querySelectorAll<HTMLElement>('.rx').forEach((root) => {
+    const base = root.dataset.base!;
+    const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const bg = getComputedStyle(root).getPropertyValue('--bg').trim() || '#f1ede4';
+    const text = getComputedStyle(root).getPropertyValue('--text').trim() || '#1f2224';
+
+    const init = async () => {
+      const [{ default: maplibregl }, meta, buf] = await Promise.all([
+        import('maplibre-gl'),
+        fetch(`${base}/meta.json`).then((r) => r.json() as Promise<Meta>),
+        fetch(`${base}/cells.bin`).then((r) => r.arrayBuffer()),
+      ]);
+      await import('maplibre-gl/dist/maplibre-gl.css');
+
+      const n = meta.n, F = meta.factors.length;
+      const idx = new Uint32Array(buf, 0, n);
+      const sus = new Uint16Array(buf, 4 * n, n);
+      const frac = new Uint8Array(buf, 6 * n, n);
+      const lu = new Uint8Array(buf, 7 * n, n);
+      const shap = new Int16Array(buf, 8 * n, F * n);
+      const vals = new Uint16Array(buf, 38 * n, F * n);
+      const dmax = new Uint16Array(buf, 68 * n, n); // cm
+      const wet = new Uint8Array(buf, 70 * n, n);   // %
+      const famOf = Object.fromEntries(meta.families.map((f) => [f.id, f]));
+      const g = meta.grid;
+
+      // legend content and ramp
+      const stops = meta.susStops.map(([v, c]) => `${c} ${((v - 0.1) / 0.9) * 100}%`).join(',');
+      $('.rx__legend .ramp').style.background = `linear-gradient(90deg,${stops})`;
+      $('.rx__bar').style.background = `linear-gradient(90deg,${stops})`;
+      ($('.sw.sus') as HTMLElement).style.background = `linear-gradient(90deg,${stops})`;
+      $('.rx__legend .fam').innerHTML = meta.families.map((f) => `<li><i style="background:${f.color}"></i>${f.name}</li>`).join('') + '<li><i style="background:#c8c8c8"></i>No factor raises it</li>';
+      ($('.sw.drv') as HTMLElement).style.background = `linear-gradient(90deg,${meta.families.map((f) => f.color).join(',')})`;
+      $('.rx__legend .lu').innerHTML = Object.values(meta.lulc).map((c) => `<li><i style="background:${c.color}"></i>${c.name}</li>`).join('');
+      const dl = meta.depth;
+      $('.rx__legend .dp').innerHTML = dl.map(([lo, c], i) => `<li><i style="background:${c}"></i>${i < dl.length - 1 ? `${lo}–${dl[i + 1][0]}` : `≥ ${lo}`} m</li>`).join('');
+      ($('.sw.dpt') as HTMLElement).style.background = `linear-gradient(90deg,${dl.map((d) => d[1]).join(',')})`;
+      const depthCol = (m: number) => { let c = 'transparent'; dl.forEach(([lo, col]) => { if (m >= lo) c = col; }); return c; };
+      ($('.sw.lulc') as HTMLElement).style.background = `linear-gradient(90deg,${Object.values(meta.lulc).map((c) => c.color).join(',')})`;
+
+      const find = (lng: number, lat: number) => {
+        const c = Math.floor((lng - g.x0) / g.dx), r = Math.floor((g.y0 - lat) / g.dy);
+        if (c < 0 || r < 0 || c >= g.cols || r >= g.rows) return -1;
+        const id = r * g.cols + c;
+        let lo = 0, hi = n - 1;
+        while (lo <= hi) { const m = (lo + hi) >> 1; if (idx[m] === id) return m; if (idx[m] < id) lo = m + 1; else hi = m - 1; }
+        return -1;
+      };
+      const cellRing = (k: number) => {
+        const id = idx[k], r = Math.floor(id / g.cols), c = id % g.cols;
+        const w = g.x0 + c * g.dx, nn = g.y0 - r * g.dy;
+        return [[w, nn], [w + g.dx, nn], [w + g.dx, nn - g.dy], [w, nn - g.dy], [w, nn]];
+      };
+
+      const show = (k: number, lng: number, lat: number) => {
+        $('.rx__where').textContent = `${lat.toFixed(3)}° N, ${lng.toFixed(3)}° E`;
+        const list = $('.rx__factors'), empty = $('.rx__empty');
+        if (k < 0) {
+          $('.rx__sus').textContent = '—'; $('.rx__tick').style.display = 'none';
+          $('.rx__frac').textContent = ''; $('.rx__lu span').textContent = '—'; $('.rx__dp span').textContent = '—'; ($('.rx__dp i') as HTMLElement).style.background = 'transparent'; ($('.rx__lu i') as HTMLElement).style.background = 'transparent';
+          list.innerHTML = ''; empty.hidden = false; root.querySelector('.rx__axis')!.setAttribute('hidden', '');
+          return;
+        }
+        empty.hidden = true; root.querySelector('.rx__axis')!.removeAttribute('hidden');
+        const s = sus[k] / meta.susScale;
+        $('.rx__sus').textContent = String(Math.round(s * 100)); // shown 0–100 (user 2026-12-10); data stay 0–1
+        const t = $('.rx__tick'); t.style.display = ''; t.style.left = `${((s - 0.1) / 0.9) * 100}%`;
+        $('.rx__frac').textContent = `Cell average · ${frac[k]}% of the cell is scored`;
+        const L = meta.lulc[String(lu[k])];
+        $('.rx__lu span').textContent = L ? `${L.name} (most common land cover)` : 'Land cover: no data';
+        ($('.rx__lu i') as HTMLElement).style.background = L ? L.color : 'transparent';
+        const dm = dmax[k] / 100;
+        $('.rx__dp span').textContent = dm > 0 ? `Flood depth up to ${dm.toFixed(2)} m · ${wet[k]}% of the cell wet` : 'No modeled flooding in this cell';
+        ($('.rx__dp i') as HTMLElement).style.background = dm > 0 ? depthCol(dm) : 'transparent';
+        const rows = meta.factors.map((f, j) => ({ f, s: shap[j * n + k] / meta.shapScale, v: f.off + vals[j * n + k] * f.scale }))
+          .sort((a, b) => Math.abs(b.s) - Math.abs(a.s)).slice(0, 10);
+        const mx = Math.max(0.05, ...rows.map((r) => Math.abs(r.s)));
+        list.innerHTML = rows.map((r) => {
+          const w = (Math.abs(r.s) / mx) * 50;
+          const col = famOf[r.f.family].color;
+          return `<li title="${r.f.desc}"><span class="nm"><i style="background:${col}"></i>${r.f.name}<em>${fmtV(r.v, r.f.unit)}</em></span>`
+            + `<span class="br"><b class="${r.s >= 0 ? 'up' : 'dn'}" style="${r.s >= 0 ? `left:50%` : `right:50%`};width:${w}%"></b></span>`
+            + `<span class="sv">${r.s >= 0 ? '+' : '−'}${Math.abs(r.s).toFixed(2)}</span></li>`;
+        }).join('');
+      };
+
+      const mapEl = $('.rx__map');
+      const map = new maplibregl.Map({
+        container: mapEl,
+        style: { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': bg } }] },
+        bounds: meta.bounds, fitBoundsOptions: { padding: 12 },
+        attributionControl: false, cooperativeGestures: window.matchMedia('(hover: none)').matches,
+        maxBounds: [[meta.bounds[0][0] - 0.4, meta.bounds[0][1] - 0.3], [meta.bounds[1][0] + 0.4, meta.bounds[1][1] + 0.3]],
+        minZoom: 8, maxZoom: 15, dragRotate: false, pitchWithRotate: false,
+      });
+      map.touchZoomRotate.disableRotation();
+      map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+      map.addControl(new maplibregl.ScaleControl({ unit: 'metric', maxWidth: 120 }), 'bottom-left');
+      map.addControl({
+        onAdd() {
+          const d = document.createElement('div'); d.className = 'maplibregl-ctrl maplibregl-ctrl-group';
+          d.innerHTML = '<button type="button" class="rx__home" title="Whole study area" aria-label="Whole study area"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="3.5" y="4.5" width="13" height="11" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>';
+          d.querySelector('button')!.addEventListener('click', () => map.fitBounds(meta.bounds, { padding: 12, duration: 800 }));
+          return d;
+        },
+        onRemove() {},
+      }, 'top-right');
+      // north arrow (rotation is off, so north is always up)
+      map.addControl({
+        onAdd() {
+          const d = document.createElement('div'); d.className = 'maplibregl-ctrl rx__north'; d.setAttribute('aria-label', 'North is up'); d.title = 'North is up';
+          d.innerHTML = '<svg viewBox="0 0 24 34" width="22" height="31" aria-hidden="true"><text x="12" y="9" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor">N</text><path d="M12 12 L18 32 L12 27 L6 32 Z" fill="currentColor"/><path d="M12 12 L12 27 L6 32 Z" fill="#fff" stroke="currentColor" stroke-width=".8"/></svg>';
+          return d;
+        },
+        onRemove() {},
+      }, 'top-right');
+      // coordinate system and cursor position
+      const crs = document.createElement('div');
+      map.addControl({
+        onAdd() { crs.className = 'maplibregl-ctrl rx__crs'; crs.innerHTML = '<span>WGS 84 / Pseudo-Mercator (EPSG:3857)</span><b></b>'; return crs; },
+        onRemove() {},
+      }, 'bottom-right');
+      const showPos = (ll: any) => { crs.querySelector('b')!.textContent = `${ll.lat.toFixed(4)}° N, ${ll.lng.toFixed(4)}° E`; };
+      map.on('mousemove', (e: any) => showPos(e.lngLat));
+
+      const ops: Record<string, number> = { sat: 1, sus: 0.85, depth: 0.9, driver: 0.85, lulc: 0.55 };
+      map.on('load', () => {
+        for (const id of ['lulc', 'sus', 'depth', 'driver']) {
+          map.addSource(id, { type: 'image', url: `${base}/${id}.png`, coordinates: meta.image });
+          map.addLayer({ id, type: 'raster', source: id, layout: { visibility: id === 'driver' || id === 'depth' ? 'none' : 'visible' },
+            paint: { 'raster-opacity': ops[id], 'raster-resampling': id === 'lulc' || id === 'depth' ? 'nearest' : 'linear', 'raster-fade-duration': 0 } });
+        }
+        map.addSource('cell', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        map.addLayer({ id: 'cell', type: 'line', source: 'cell', paint: { 'line-color': text, 'line-width': 2 } });
+
+        const pick = (lng: number, lat: number) => {
+          const k = find(lng, lat);
+          show(k, lng, lat);
+          (map.getSource('cell') as any).setData({ type: 'FeatureCollection', features: k < 0 ? [] : [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [cellRing(k)] } }] });
+        };
+        map.on('click', (e: any) => { showPos(e.lngLat); pick(e.lngLat.lng, e.lngLat.lat); });
+        map.getCanvas().style.cursor = 'crosshair';
+        // open on the cell with the highest average score
+        let best = 0; for (let k = 1; k < n; k++) if (sus[k] > sus[best]) best = k;
+        const ring = cellRing(best);
+        pick((ring[0][0] + ring[1][0]) / 2, (ring[0][1] + ring[2][1]) / 2);
+      });
+
+      root.querySelectorAll<HTMLButtonElement>('[data-layer]').forEach((b) => b.addEventListener('click', () => {
+        const id = b.dataset.layer!, on = b.getAttribute('aria-pressed') !== 'true';
+        b.setAttribute('aria-pressed', String(on));
+        if (id === 'sat') {
+          // Sentinel-2 tiles are requested only after the user switches the satellite on
+          if (on && !map.getSource('sat')) {
+            map.addSource('sat', { type: 'raster', tileSize: 256, maxzoom: 15,
+              tiles: ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2023_3857/default/g/{z}/{y}/{x}.jpg'] });
+            map.addLayer({ id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-opacity': ops.sat } }, 'lulc');
+          }
+          if (map.getLayer('sat')) map.setLayoutProperty('sat', 'visibility', on ? 'visible' : 'none');
+          return;
+        }
+        if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+        root.querySelector<HTMLElement>(`[data-leg="${id}"]`)!.hidden = !on;
+      }));
+      root.querySelectorAll<HTMLInputElement>('[data-op]').forEach((r) => r.addEventListener('input', () => {
+        const id = r.dataset.op!; ops[id] = Number(r.value) / 100;
+        if (map.getLayer(id)) map.setPaintProperty(id, 'raster-opacity', ops[id]);
+      }));
+    };
+
+    const io = new IntersectionObserver((es) => {
+      if (es.some((e) => e.isIntersecting)) { io.disconnect(); init(); }
+    }, { rootMargin: '400px 0px' });
+    io.observe(root);
+  });
+</script>
+
+<style>
+  .rx { margin: 0 0 3rem; color: var(--text); }
+  .rx__body { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 1rem; align-items: stretch; }
+  .rx__mapwrap { position: relative; min-height: 38rem; border: 1px solid var(--rule); }
+  .rx__map { position: absolute; inset: 0; }
+  .rx__maphint { position: absolute; left: .6rem; top: .5rem; margin: 0; padding: .1rem .35rem; background: color-mix(in srgb, var(--bg) 85%, transparent); font: .7rem var(--mono); color: var(--muted); pointer-events: none; z-index: 1; }
+  .rx__legend { position: absolute; right: .6rem; bottom: 2.2rem; z-index: 1; max-width: 15rem; background: color-mix(in srgb, var(--bg) 90%, transparent); border: 1px solid var(--rule); padding: .45rem .6rem; font: .7rem/1.45 var(--sans); color: var(--muted); display: grid; gap: .45rem; }
+  .rx__legend p { margin: 0 0 .15rem; color: var(--text); font-weight: 600; }
+  .rx__legend .ramp { display: block; height: .55rem; width: 10rem; }
+  .rx__legend .ends { display: flex; justify-content: space-between; width: 10rem; font: .66rem var(--mono); }
+  .rx__legend ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 .6rem; }
+  .rx__legend .fam { grid-template-columns: 1fr; }
+  .rx__legend :global(li) { display: flex; align-items: center; gap: .3rem; margin: 0; }
+  .rx__legend :global(li i) { width: .65rem; height: .55rem; display: inline-block; flex: none; }
+
+  .rx__panel { border: 1px solid var(--rule); padding: .8rem .9rem; align-self: start; }
+  .rx__ch { margin: 0 0 .5rem; font: 600 .85rem var(--sans); }
+  .rx__ch span { font: .72rem var(--mono); font-weight: 400; color: var(--muted); margin-left: .3rem; }
+  .rx__score b { display: block; font: 300 2.6rem/1 var(--serif, serif); margin-bottom: .4rem; }
+  .rx__bar { position: relative; height: .5rem; }
+  .rx__tick { position: absolute; top: -.25rem; width: 2px; height: 1rem; background: var(--text); transform: translateX(-1px); }
+  .rx__sub { margin: .35rem 0 0; font: .7rem var(--sans); color: var(--muted); }
+  .rx__lu { display: flex; align-items: center; gap: .4rem; margin: .7rem 0 0; font: .8rem var(--sans); }
+  .rx__dp { display: flex; align-items: center; gap: .4rem; margin: .35rem 0 0; font: .8rem var(--sans); }
+  .rx__dp i { width: .8rem; height: .8rem; display: inline-block; border: 1px solid var(--rule); flex: none; }
+  .rx__lu i { width: .8rem; height: .8rem; display: inline-block; border: 1px solid var(--rule); }
+  .rx__fh { margin: 1rem 0 .1rem; font: 600 .8rem var(--sans); }
+  .rx__axis { display: flex; justify-content: space-between; margin: 0 0 .3rem; font: .64rem var(--mono); color: var(--muted); }
+  .rx__factors { list-style: none; margin: 0; padding: 0; display: grid; gap: .28rem; }
+  .rx__factors :global(li) { display: grid; grid-template-columns: 8.4rem 1fr 2.6rem; align-items: center; gap: .4rem; margin: 0; font: .72rem/1.25 var(--sans); }
+  .rx__factors :global(.nm) { display: grid; grid-template-columns: auto 1fr; column-gap: .3rem; }
+  .rx__factors :global(.nm i) { width: .5rem; height: .5rem; border-radius: 50%; grid-row: span 2; align-self: center; }
+  .rx__factors :global(.nm em) { font: .64rem var(--mono); font-style: normal; color: var(--muted); }
+  .rx__factors :global(.br) { position: relative; height: .7rem; border-left: 0; background: linear-gradient(90deg, transparent calc(50% - .5px), var(--rule) calc(50% - .5px), var(--rule) calc(50% + .5px), transparent calc(50% + .5px)); }
+  .rx__factors :global(.br b) { position: absolute; top: 0; bottom: 0; }
+  .rx__factors :global(.br b.up) { background: var(--accent); }
+  .rx__factors :global(.br b.dn) { background: color-mix(in srgb, var(--muted) 55%, transparent); }
+  .rx__factors :global(.sv) { font: .68rem var(--mono); text-align: right; }
+  .rx__empty { margin: .4rem 0 0; font: .74rem var(--sans); color: var(--muted); }
+
+  .rx__controls { display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; margin-top: 1rem; }
+  .rx__row { display: flex; align-items: center; gap: .5rem; }
+  .rx__row input { accent-color: var(--accent); width: 6.5rem; }
+  .rx__controls button { font: 500 .78rem/1 var(--sans); color: var(--muted); background: var(--bg); border: 1px solid var(--rule); border-radius: 999px; padding: .42rem .75rem; cursor: pointer; display: inline-flex; align-items: center; gap: .4rem; }
+  .rx__controls button[aria-pressed="true"] { color: var(--text); border-color: var(--text); }
+  .rx__controls button[aria-pressed="false"] i { opacity: .25; }
+  .rx__controls .sw { width: .9rem; height: .7rem; display: inline-block; border-radius: 2px; }
+  .rx button:focus-visible, .rx input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .rx__note, .rx__src { margin: .9rem 0 0; font: .72rem/1.45 var(--mono); color: var(--muted); }
+  .rx__src { margin-top: .25rem; }
+  :global(.rx__north) { color: #222; background: rgba(255,255,255,.85); border-radius: 4px; padding: 2px 4px 1px; box-shadow: 0 0 0 2px rgba(0,0,0,.1); line-height: 0; }
+  :global(.rx__crs) { font: .62rem/1.35 var(--mono); color: #333; background: rgba(255,255,255,.8); padding: .15rem .4rem; margin: 0 .4rem .4rem 0 !important; text-align: right; }
+  :global(.rx__crs span), :global(.rx__crs b) { display: block; font-weight: 400; }
+  :global(.rx__home) { display: grid !important; place-items: center; color: #333; }
+  :global(.rx .maplibregl-ctrl-scale) { background: transparent; border-color: var(--muted); color: var(--muted); }
+
+  @media (max-width: 900px) {
+    .rx__body { grid-template-columns: 1fr; }
+    .rx__mapwrap { min-height: 26rem; }
+    .rx__maphint { display: none; }
+    :global(.rx__crs span) { display: none; }
+    .rx__legend { bottom: auto; top: .6rem; right: auto; left: .6rem; font-size: .64rem; max-width: 12rem; }
+    .rx__legend .ramp, .rx__legend .ends { width: 8rem; }
+    .rx__legend ul { grid-template-columns: 1fr; }
+  }
+  @media (hover: none) { .rx__maphint { display: none; } }
+</style>

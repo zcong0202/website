@@ -278,6 +278,23 @@ const base = '/projects/porous-city/map';
         },
         onRemove() {},
       }, 'top-right');
+      // north arrow, coordinate system and cursor position (user 2026-12-10, same as the Riyadh map; rotation is off, so north is up)
+      map.addControl({
+        onAdd() {
+          const d = document.createElement('div'); d.className = 'maplibregl-ctrl a1x__north'; d.setAttribute('aria-label', 'North is up'); d.title = 'North is up';
+          d.innerHTML = '<svg viewBox="0 0 24 34" width="22" height="31" aria-hidden="true"><text x="12" y="9" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor">N</text><path d="M12 12 L18 32 L12 27 L6 32 Z" fill="currentColor"/><path d="M12 12 L12 27 L6 32 Z" fill="#fff" stroke="currentColor" stroke-width=".8"/></svg>';
+          return d;
+        },
+        onRemove() {},
+      }, 'top-right');
+      const crs = document.createElement('div');
+      map.addControl({
+        onAdd() { crs.className = 'maplibregl-ctrl a1x__crs'; crs.innerHTML = '<span>WGS 84 / Pseudo-Mercator (EPSG:3857)</span><b></b>'; return crs; },
+        onRemove() {},
+      }, 'bottom-right');
+      const showPos = (ll: any) => { crs.querySelector('b')!.textContent = `${ll.lat.toFixed(4)}° N, ${Math.abs(ll.lng).toFixed(4)}° W`; };
+      map.on('mousemove', (e: any) => showPos(e.lngLat));
+      map.on('click', (e: any) => showPos(e.lngLat));
 
       map.on('load', () => {
         map.addSource('imp', { type: 'image', url: `${base}/impervious.png`, coordinates: meta.impervious });
@@ -485,6 +502,10 @@ const base = '/projects/porous-city/map';
   .a1x__se :global(i) { background: #8e4b34; outline: .5px solid rgba(142,75,52,.6); }
   .a1x__mlegend i.plot { width: .9rem; height: 0; border-radius: 0; border-top: 2px solid var(--text); background: transparent; opacity: 1; }
   :global(.a1x__home) { display: grid !important; place-items: center; color: #333; }
+  :global(.a1x__north) { color: #222; background: rgba(255,255,255,.85); border-radius: 4px; padding: 2px 4px 1px; box-shadow: 0 0 0 2px rgba(0,0,0,.1); line-height: 0; }
+  :global(.a1x__crs) { font: .62rem/1.35 var(--mono); color: #333; background: rgba(255,255,255,.8); padding: .15rem .4rem; margin: 0 .4rem .4rem 0 !important; text-align: right; }
+  :global(.a1x__crs span), :global(.a1x__crs b) { display: block; font-weight: 400; }
+  @media (max-width: 900px) { :global(.a1x__crs span) { display: none; } }
 
   .a1x__strip { margin-top: 1.2rem; }
   .a1x__sh { margin: 0 0 .4rem; font: .76rem var(--mono); color: var(--muted); }

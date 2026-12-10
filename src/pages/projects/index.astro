@@ -1,12 +1,9 @@
 ---
 // All projects, grouped A/B/C as in the book (user 2026-12-11: "projects 缺一个all").
 import Base from '../../layouts/Base.astro';
-import { projects, sections } from '../../data/projects.js';
+import { projectGroups as groups } from '../../data/web-projects.js'; // GeoAI group first, no A/B/C letters (user 2026-12-10)
 import { black } from '../../data/site.js';
 
-const groups = Object.entries(sections).map(([letter, name]) => ({
-  letter, name, items: projects.filter((p) => p.code.startsWith(letter)),
-})).filter((g) => g.items.length);
 ---
 <Base title="Projects" wide theme={black}>
   <h1 class="section">Projects</h1>

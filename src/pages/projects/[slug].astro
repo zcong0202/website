@@ -8,6 +8,7 @@ import A2Wall from '../../components/interactive/A2Wall.astro';
 import C1Light from '../../components/interactive/C1Light.astro';
 import { stories } from '../../data/stories.js';
 import { projects, sections } from '../../data/projects.js';
+import { siteLetter } from '../../data/web-projects.js';
 import { films, themes } from '../../data/films.js';
 
 export function getStaticPaths() {
@@ -17,7 +18,7 @@ export function getStaticPaths() {
 const { p } = Astro.props;
 // Projects with a film reuse the film page's colours.
 const theme = p.theme ?? (p.film ? themes[p.film] : undefined);
-const label = `${p.code} · ${sections[p.code[0]]}`;
+const label = `${siteLetter(p.code[0])} · ${sections[p.code[0]]}`; // website letter, not the book code (user 2026-12-10)
 const film = p.film ? films.find((f) => f.slug === p.film) : undefined;
 const { Year, ...rest } = p.info;
 // Light page background? Then book figures blend into it (their white page multiplies away).

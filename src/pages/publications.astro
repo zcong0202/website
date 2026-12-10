@@ -38,10 +38,10 @@ const mark = (authors) => authors.replace('Cong, Z.', '<strong>Cong, Z.</strong>
           <h2>{p.doi ? <a href={`https://doi.org/${p.doi}`}>{p.title}</a> : p.url ? <a href={p.url}>{p.title}</a> : p.title}</h2>
           <p class="authors" set:html={mark(p.authors)} />
           <p class="venue"><em>{p.venue}</em>{p.details ? `, ${p.details}` : ''}</p>
-          {p.doi ? <p class="links"><a href={`https://doi.org/${p.doi}`}>DOI</a></p> : p.url && <p class="links"><a href={p.url}>ScienceDirect</a></p>}
+          {(p.doi || p.url || p.project) && <p class="links">{p.doi ? <a href={`https://doi.org/${p.doi}`}>DOI</a> : p.url && <a href={p.url}>ScienceDirect</a>}{p.project && <>{(p.doi || p.url) && ' · '}<a href={p.project[1]}>Project: {p.project[0]} →</a></>}</p>}
           {p.figure && (
             <figure class="pubfig">
-              <img src={p.figure.src} alt="" loading="lazy" />
+              {p.project ? <a href={p.project[1]} aria-label={`Project: ${p.project[0]}`}><img src={p.figure.src} alt="" loading="lazy" /></a> : <img src={p.figure.src} alt="" loading="lazy" />}{/* figure opens the related project (user 2026-12-10) */}
               <figcaption>{p.figure.credit}</figcaption>
             </figure>
           )}

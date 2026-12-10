@@ -22,7 +22,7 @@ const school = [
 const research = [
   ['2026.06 – present', 'Massachusetts Institute of Technology, Senseable City Lab', 'Visiting Scholar (PI: Prof. Carlo Ratti)', 'Dubai, UAE', { id: 'mit-scl', url: 'https://senseabledubai.mit.edu/#people', link: ['Media: Adia Flow', '/media/adia-flow/'] }, [
     'Assessed adiabatic air expansion for outdoor urban cooling, designed a ToF sensor–triggered compressed-air prototype, and verified outlet cooling.']],
-  ['2024.08 – present', 'King Abdullah University of Science and Technology, KAUST Urban Lab', 'Doctoral Researcher (PI: Prof. Sami G. Al-Ghamdi)', 'Thuwal, Saudi Arabia', { id: 'kaust-urban-lab', url: 'https://urbanlab.kaust.edu.sa/people/zheng-cong', link: ['Publications', '/publications/'], talks: [['SBE25 Trondheim', '/posts/#sbe25'], ['KAUST Urban Climate Workshop', '/posts/#kaust-urban-climate']] }, [
+  ['2024.08 – present', 'King Abdullah University of Science and Technology, KAUST Urban Lab', 'Doctoral Researcher (PI: Prof. Sami G. Al-Ghamdi)', 'Thuwal, Saudi Arabia', { id: 'kaust-urban-lab', url: 'https://urbanlab.kaust.edu.sa/people/zheng-cong', link: ['Publications', '/publications/'], projects: [['Project: Riyadh Flood Susceptibility', '/projects/riyadh-flood/']] /* user 2026-12-10 */, talks: [['SBE25 Trondheim', '/posts/#sbe25'], ['KAUST Urban Climate Workshop', '/posts/#kaust-urban-climate']] }, [
     'Developed remote sensing–based machine-learning and deep-learning frameworks for high-resolution flood inundation mapping in data-scarce arid regions.',
     'Integrated flood-risk assessment with green infrastructure planning via explainable AI, and built LLM-assisted decision-support tools for planners.']],
   ['2019.01 – 2019.05', 'Massachusetts Institute of Technology, Computation Design Lab', 'Research Assistant (PI: Prof. Takehiko Nagakura)', 'Cambridge, MA, USA', { id: 'mit-cdl', link: ['Project: Katsura Mystery', '/projects/katsura/'] }, [
@@ -84,7 +84,7 @@ const links = [profiles?.scholar && ['Google Scholar', profiles.scholar], profil
     </section>
 
     <section><h2>Research experience</h2>
-      {research.map(([d, org, role, place, x, items]) => (<div class="row" id={x.id}><span class="d">{d}</span><div><b>{x.url ? <a href={x.url} target="_blank" rel="noopener">{org} ↗</a> : org}</b><span class="pl">{place}</span><p class="role">{role}</p><ul>{items.map((i) => <li>{i}</li>)}</ul><p class="see"><a href={x.link[1]}>{x.link[0]} →</a>{x.talks && x.talks.map(([l, h]) => <> · <a href={h}>{l} →</a></>)}</p></div></div>))}
+      {research.map(([d, org, role, place, x, items]) => (<div class="row" id={x.id}><span class="d">{d}</span><div><b>{x.url ? <a href={x.url} target="_blank" rel="noopener">{org} ↗</a> : org}</b><span class="pl">{place}</span><p class="role">{role}</p><ul>{items.map((i) => <li>{i}</li>)}</ul><p class="see"><a href={x.link[1]}>{x.link[0]} →</a>{x.projects && x.projects.map(([l, h]) => <> · <a href={h}>{l} →</a></>)}{x.talks && x.talks.map(([l, h]) => <> · <a href={h}>{l} →</a></>)}</p></div></div>))}
     </section>
 
     <section><h2>Professional practice</h2>

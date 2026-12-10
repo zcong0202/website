@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import { films } from '../data/films.js';
 import { projects } from '../data/projects.js';
+import { webProjects } from '../data/web-projects.js'; // website-only projects (user 2026-12-10: "列表没更新")
 import ProfileLinks from '../components/ProfileLinks.astro';
 import { publications } from '../data/publications.js';
 import { talks } from '../data/talks.js';
@@ -52,6 +53,11 @@ const nav = [
     <header class="site">
       <div class="wrap wide">
         <a class="name glitch" href="/" aria-label="Cong Zheng (CZ), home">
+          {/* CZ mark, same drawing as public/favicon.svg without the tile; follows the theme colour (user 2026-12-10) */}
+          <svg class="logo" viewBox="10 10 44 44" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M40 24V50M24 14V40M14 24L24 14M40 24L50 14M40 50L50 40M14 50L24 40" stroke-width="1.2" />
+            <path d="M40 24H14V50H40M24 14H50L24 40H50" stroke-width="3" />
+          </svg>
           {'CONG ZHENG'.split('').map((c, i) => (
             <span class={`g${i === 0 || i === 5 ? ' ini' : ''}${c === ' ' ? ' sp' : ''}`} data-c={c} aria-hidden="true">{c === ' ' ? ' ' : c}</span>
           ))}
@@ -83,7 +89,7 @@ const nav = [
         <div>
           <h3><a href="/projects/">Projects</a></h3>
           <ul class="plain">
-            {[...projects].sort((a, b) => parseInt(b.info.Year) - parseInt(a.info.Year)).map((p) => <li><a href={`/projects/${p.slug}/`}>{p.title}</a> <span class="y">{p.info.Year}</span></li>)}
+            {[...projects, ...webProjects].sort((a, b) => parseInt(b.info.Year) - parseInt(a.info.Year)).map((p) => <li><a href={`/projects/${p.slug}/`}>{p.title}</a> <span class="y">{p.info.Year}</span></li>)}
           </ul>
         </div>
         <div>

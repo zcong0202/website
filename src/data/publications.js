@@ -24,6 +24,7 @@ export const publications = [
     title: 'Adaptive green infrastructure planning under arid flash-flood regimes: Evidence from Riyadh, Saudi Arabia',
     venue: 'Landscape and Urban Planning',
     details: '279, 105844',
+    project: ['Riyadh Flood Susceptibility', '/projects/riyadh-flood/'], // related project page (user 2026-12-10)
     doi: '10.1016/j.landurbplan.2026.105844',
     // Abstract pasted by the user (2026-12-11), verbatim.
     abstract: 'Green infrastructure (GI) can reduce urban runoff, but its performance boundaries remain poorly specified in arid cities exposed to short, intense flash floods. We developed a hydrodynamic and explainable artificial intelligence (Hydro-XAI) workflow for four urban watersheds in Riyadh, Saudi Arabia. The workflow combines rain-on-grid simulation, machine learning, and model explanation to report flood-susceptibility scores on a 10 m grid and interpret hydrotopographic and landscape signals. News-derived occurrence evidence provided a plausibility check of the scenario-based flood reference; hydraulic-cell grouping, buffered spatial-block validation, and cross-watershed transfer tested generalizability. Watershed-specific models achieved internal mean area under the receiver operating characteristic curve (AUC) values of 0.94–0.98. Buffered spatial validation showed watershed-dependent sensitivity to spatial separation, while W3 retained the strongest performance (AUC = 0.97; F1 score = 0.92). Cross-watershed ranking remained stronger than threshold-dependent classification: the W2-trained model generalized best, whereas W3 was the most predictable target. Feature-subset ablation found that hydrotopographic features retained near-full performance, while landscape-configuration features were weaker but informative. Shapley additive explanations (SHAP) identified low terrain position, wadi proximity, gentle slopes, and lower elevation as dominant signals; in W3, connected green space was associated with higher susceptibility mainly where it coincided with low terrain and wadi proximity. Hydraulic diagnostics explained this conditional association as a storage–conveyance response: vegetation roughness redistributed depth, velocity, storage, peak timing, and downstream discharge, while all tested green surfaces generated modeled runoff after initial abstraction during the design storm. The planning synthesis translated these distinctions into watershed-scale candidate settings for conveyance preservation, floodable detention and erosion control, blue-green-gray retrofit, and retention- or infiltration-oriented GI.',
@@ -37,6 +38,7 @@ export const publications = [
     authors: 'Cong, Z., Waleed, M., Tahir, F., & Al-Ghamdi, S. G.',
     year: '2026',
     title: 'Flood susceptibility mapping using machine learning: Spatial risk assessment and implications for the Green Riyadh Project',
+    project: ['Riyadh Flood Susceptibility', '/projects/riyadh-flood/'], // related project page (user 2026-12-10)
     venue: 'IOP Conference Series: Earth and Environmental Science',
     details: '1615, 012066',
     doi: '10.1088/1755-1315/1615/1/012066',

@@ -6,12 +6,11 @@
 import Base from '../layouts/Base.astro';
 import Cover from '../components/Cover.astro';
 import { projects, sections } from '../data/projects.js';
+import { projectGroups } from '../data/web-projects.js'; // website-only projects (user 2026-12-10: "列表没更新")
 import { publications } from '../data/publications.js';
 import { black } from '../data/site.js';
 
-const groups = Object.entries(sections).map(([letter, name]) => ({
-  letter, name, items: projects.filter((p) => p.code.startsWith(letter)),
-}));
+const groups = projectGroups; // GeoAI group first, no A/B/C letters (user 2026-12-10)
 // Highlight (opened first): the Landscape and Urban Planning paper (user 2026-12-11).
 const hi = Math.max(0, publications.findIndex((p) => p.venue === 'Landscape and Urban Planning'));
 const mark = (authors) => authors.replace('Cong, Z.', '<strong>Cong, Z.</strong>');

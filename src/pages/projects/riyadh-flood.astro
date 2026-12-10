@@ -1,0 +1,54 @@
+---
+// R1 Riyadh flood susceptibility (2026-12-10). A separately funded research project, not one of the
+// portfolio book projects, so it is not in src/data/projects.js (that file holds book text only).
+// Text approved by the user 2026-12-10 ("可以了发布吧 … 这两个项目先这么定吧"); DRAFT tag removed.
+// Data owner: KAUST Urban Lab (user 2026-12-10); shown for viewing only, no download.
+import Base from '../../layouts/Base.astro';
+import RiyadhExplore from '../../components/interactive/RiyadhExplore.astro';
+
+// User 2026-12-10: flood blue, light and muted like the other project themes in src/data/projects.js
+const theme = { bg: '#e4ecf2', bg2: '#c3d4e2', text: '#14222d', muted: '#4c5f6e', accent: '#1d5c8f' };
+const facts = {
+  Year: '2025', // user 2026-12-10
+  Role: 'Project lead', // user 2026-12-10: 'this is my project'; approved with the page 2026-12-10
+  Type: 'Research project, online dashboard',
+  Method: 'Extends the Hydro-XAI workflow of <a href="https://doi.org/10.1016/j.landurbplan.2026.105844">Cong et al. (2027), <i>Landscape and Urban Planning</i></a>: rain-on-grid flood simulation, machine learning and SHAP explanation, applied city-wide', // user 2026-12-10: 'basically an extension of the LUP paper'
+  Place: 'Riyadh, Saudi Arabia',
+  Affiliation: 'KAUST Urban Lab',
+  Data: '© KAUST Urban Lab; for viewing only',
+};
+---
+<Base title="Riyadh Flood Susceptibility" description="Where Riyadh's ground is most prone to flooding, and which factors drive the score." wide theme={theme}>
+  <article class="proj">
+    <section class="statement">
+      <p class="kicker">A · GeoAI &amp; Spatial Analysis · 2025</p>
+      <h1>Riyadh Flood Susceptibility</h1>
+      <p class="question reveal in">Where is the ground most prone to flooding, and why?</p>
+      <p class="sub">A machine-learning map of flood susceptibility, read cell by cell: each score comes with the factors that push it up or down.</p>
+      <p class="method">The method extends our <a href="https://doi.org/10.1016/j.landurbplan.2026.105844">Landscape and Urban Planning paper (2027)</a> from four watersheds to the whole city.</p>
+    </section>
+
+    <section class="interactive"><RiyadhExplore /></section>
+
+    <section class="closing">
+      <div>
+        <h2 class="lower">Riyadh Flood Susceptibility</h2>
+        <dl class="facts">
+          {Object.entries(facts).map(([k, v]) => (<><dt>{k}</dt><dd set:html={v} /></>))}
+        </dl>
+        <p class="cvlink">Doctoral Researcher, KAUST Urban Lab, 2024 – present · <a href="/cv/#kaust-urban-lab">In Experience →</a></p>
+      </div>
+      <div>
+        <h2 class="lower">publications</h2>
+        <p class="meta"><a href="/publications/">Two papers on this work →</a></p>
+        <p class="meta back"><a href="/">← All projects</a></p>
+      </div>
+    </section>
+  </article>
+</Base>
+
+<style>
+  .method { margin: 1.2rem 0 0; font-size: .95rem; color: var(--muted); }
+  .method a, .facts :global(a) { color: var(--accent); }
+  .draft { display: inline-block; padding: 0 .4rem; border: 1px solid currentColor; border-radius: 2px; color: #a3392b; letter-spacing: .1em; }
+</style>

@@ -259,6 +259,8 @@ footer.site { border-top: 1px solid var(--rule); padding: 1.25rem 0 2rem; color:
 
 /* header name: cyber spin on hover, folds to CZ */
 header.site .name.glitch { display: inline-flex; perspective: 400px; white-space: nowrap; }
+header.site .name .logo { width: 1.45em; height: 1.45em; flex: none; margin-right: .45em; align-self: center; } /* CZ mark (user 2026-12-10) */
+header.site .name.glitch { align-items: center; }
 header.site .name .g { display: inline-block; max-width: 1em; overflow: hidden; transition: max-width .45s cubic-bezier(.7,0,.2,1), opacity .3s, color .3s; }
 header.site .name .g.spin { font-family: var(--mono); color: var(--accent, #ff5a36); animation: gspin .16s linear infinite; }
 header.site .name .g.ini { transition: color .3s, max-width .45s; }
