@@ -461,3 +461,13 @@ header.site .navbtn { display: none; }
   .cover__city { flex: none; font-size: .66rem; letter-spacing: .02em; padding: .4rem .32rem; }
   .cover__cities { gap: .1rem; }
 }
+@media (max-width: 760px) {
+  /* Phone type scale (user 2026-12-11): body stays 16 px; only display text shrinks */
+  body main h1:not(.visually-hidden), body .proj .opening__title h1, body .proj .statement h1 { font-size: 1.875rem; line-height: 1.2; }
+  body .pstrip__mark .l { font-size: 1.875rem; }
+  body .proj .question { font-size: 1.19rem; line-height: 1.3; }
+  body .story p { font-size: 1.0625rem; line-height: 1.6; }
+  body .story p.story__lead { font-size: 1.125rem; }
+  body .pubdetail .vt__title { font-size: 1.19rem; }
+  body .hsec__h { font-size: 1.75rem; }
+}
