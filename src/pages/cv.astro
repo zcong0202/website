@@ -37,12 +37,15 @@ const practice = [
   ['2019.07 – 2025.10', 'TIANHUA Architecture Planning & Engineering Ltd.', 'Shanghai, China', 'https://www.thape.com/works/273?locale=en', [ // TIANHUA site, URL from the user 2026-12-11
     ['2019.07 – 2022.10', 'Deputy Design Director', [
       'Co-founded THLA STUDIO as the firm’s landscape practice shifted from residential to public-building work.',
-      'Led concept-to-schematic design for landscape and urban planning and parametric landscape structures.']],
+      'Led concept-to-schematic design for landscape and urban planning and parametric landscape structures.'],
+      [['Panda Window', '/projects/panda-window/'], ['Dragon Scales', '/projects/dragon-scales/'], ['Galaxy Gate', '/projects/galaxy-gate/'], ['Green Dream', '/projects/green-dream/']]], // 2020, 2020, 2021, 2021
     ['2022.10 – 2024.07', 'Assistant to the General Manager', [
       'Managed project delivery, marketing, and operations for 5 design teams (60+ staff).',
-      'Initiated the firm’s international collaborations with JCFO (New York), Heatherwick Studio (London), and SOM (Chicago).']],
+      'Initiated the firm’s international collaborations with JCFO (New York), Heatherwick Studio (London), and SOM (Chicago).'],
+      [['Cloud Nest', '/projects/cloud-nest/']]], // 2023
+    // Projects sit under the role held in their year (user 2026-12-11).
     ['2024.07 – 2025.10', 'Marketing Director, Saudi Arabia Business Unit', [
-      'Established partnerships and signed MOUs with Zuhair Fayez Partnership (ZFP; Jeddah) and Saudi Architects (Riyadh).']]], { id: 'tianhua', links: [['Dragon Scales', '/projects/dragon-scales/'], ['Galaxy Gate', '/projects/galaxy-gate/'], ['Cloud Nest', '/projects/cloud-nest/'], ['Green Dream', '/projects/green-dream/']] }],
+      'Established partnerships and signed MOUs with Zuhair Fayez Partnership (ZFP; Jeddah) and Saudi Architects (Riyadh).']]], { id: 'tianhua' }],
   // Internships on one line, as before (user 2026-12-11); dates span the CV's three internships.
   ['2017.02 – 2018.09', 'SHIMAO Property · AECOM · Z+T Studio', 'Shanghai, China', '', [['', 'Strategic Research Intern · Urban Design Intern · Landscape Design Intern', []]]],
 ];const teaching = [
@@ -85,7 +88,7 @@ const links = [profiles?.scholar && ['Google Scholar', profiles.scholar], profil
     </section>
 
     <section><h2>Professional practice</h2>
-      {practice.map(([d, org, place, url, roles, x]) => (<div class="row" id={x?.id}><span class="d">{d}</span><div><b>{url ? <a href={url} target="_blank" rel="noopener">{org} ↗</a> : org}</b><span class="pl">{place}</span>{roles.map(([rd, role, items]) => (<div class="subrole"><p class="role">{role}{rd && <span class="rd">{rd}</span>}</p>{items.length > 0 && <ul>{items.map((i) => <li>{i}</li>)}</ul>}</div>))}{x?.links && <p class="see">Projects: {x.links.map(([l, h], i) => <>{i > 0 && ' · '}<a href={h}>{l} →</a></>)}</p>}</div></div>))}
+      {practice.map(([d, org, place, url, roles, x]) => (<div class="row" id={x?.id}><span class="d">{d}</span><div><b>{url ? <a href={url} target="_blank" rel="noopener">{org} ↗</a> : org}</b><span class="pl">{place}</span>{roles.map(([rd, role, items, links]) => (<div class="subrole"><p class="role">{role}{rd && <span class="rd">{rd}</span>}</p>{items.length > 0 && <ul>{items.map((i) => <li>{i}</li>)}</ul>}{links && <p class="see">Projects: {links.map(([l, h], i) => <>{i > 0 && ' · '}<a href={h}>{l} →</a></>)}</p>}</div>))}{x?.links && <p class="see">Projects: {x.links.map(([l, h], i) => <>{i > 0 && ' · '}<a href={h}>{l} →</a></>)}</p>}</div></div>))}
     </section>
 
     {/* Page renamed CV -> Experience; Publications, Presentations, Teaching & mentoring, Awards & honors and Skills removed (user 2026-12-11). URL /cv/ unchanged; lists above kept for reference. */}
