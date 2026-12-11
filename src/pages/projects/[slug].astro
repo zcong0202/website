@@ -6,6 +6,13 @@ import A1Layers from '../../components/interactive/A1Layers.astro';
 import A1Explore from '../../components/interactive/A1Explore.astro';
 import A2Wall from '../../components/interactive/A2Wall.astro';
 import C1Light from '../../components/interactive/C1Light.astro';
+import B3Nest from '../../components/interactive/B3Nest.astro';
+import B2Cladding from '../../components/interactive/B2Cladding.astro';
+import B3Build from '../../components/interactive/B3Build.astro';
+import C3Plan from '../../components/interactive/C3Plan.astro';
+import A2Layers from '../../components/interactive/A2Layers.astro';
+import A2Protos from '../../components/interactive/A2Protos.astro';
+import B1Scales from '../../components/interactive/B1Scales.astro';
 import { stories } from '../../data/stories.js';
 import { projects, sections } from '../../data/projects.js';
 import { siteLetter } from '../../data/web-projects.js';
@@ -58,9 +65,10 @@ const cvLink = { 'panda-window': ['Professional practice, TIANHUA Architecture P
       {p.subtitle[1] && <p class="sub">{p.subtitle[1]}</p>}
     </section>
 
+    {/* A2: the draggable existing / proposed section first, right under the statement (user 2026-12-11 "可以拉动的那个section放在最开头") */}
+    {p.slug === 'rethinking-fortification' && <section class="interactive interactive--lead"><A2Wall /></section>}
     {p.rebuild && <KatsuraRebuild />}
-    {stories[p.slug] && <ProjectStory story={stories[p.slug]} light={light}>{p.slug === 'porous-city' && <A1Explore />}</ProjectStory>}
-    {p.slug === 'rethinking-fortification' && <section class="interactive"><A2Wall /></section>}
+    {stories[p.slug] && <ProjectStory story={stories[p.slug]} light={light} paper={!light && theme ? theme : undefined}>{p.slug === 'porous-city' && <A1Explore />}{p.slug === 'cloud-nest' && <B3Nest slot="embed" />}{p.slug === 'cloud-nest' && <B3Build slot="embed2" />}{p.slug === 'galaxy-gate' && <B2Cladding slot="embed" />}{p.slug === 'green-dream' && <C3Plan slot="embed" />}{p.slug === 'rethinking-fortification' && <A2Layers slot="embed" />}{p.slug === 'rethinking-fortification' && <A2Protos slot="embed2" />}{p.slug === 'dragon-scales' && <B1Scales slot="embed" />}</ProjectStory>}
     {p.slug === 'breathing-light' && <section class="interactive"><C1Light /></section>}
 
 

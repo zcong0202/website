@@ -479,3 +479,41 @@ header.site .navbtn { display: none; }
 /* full-bleed sections use 100vw, which includes the scrollbar on desktop: clip the 8 px sideways scroll
    (on html it moves to the viewport, so position: sticky keeps working) */
 html { overflow-x: hidden; }
+
+/* Dark pages: the story becomes a full-width paper band in the project's colours so book figures
+   blend (multiply) instead of sitting as white boxes (user 2026-12-11). */
+.story--paper { max-width: none; padding: 1px max(1.5rem, calc((100% - 76rem) / 2 + 1.5rem)); }
+.story--paper .story__step:first-child { margin-top: 4rem; }
+/* Looping animations inside stories (2026-12-11). White-ground videos multiply on light/paper bands. */
+.story__vid video { display: block; width: 100%; max-height: 80vh; object-fit: contain; }
+.story--light .story__vid video { mix-blend-mode: multiply; }
+.story__vid figcaption { margin-top: .5rem; font-size: .9rem; color: var(--muted); }
+.story__embed { margin: 0 0 2rem; }
+/* figures side by side, as on the book page (2026-12-11); stacked on phones */
+.story__row { display: grid; gap: 1.5rem; align-items: end; margin-bottom: 2rem; }
+.story__row > .story__fig { margin: 0; }
+@media (max-width: 760px) { .story__row { grid-template-columns: 1fr !important; } }
+
+/* Full-width alignment (user 2026-12-11 "全版版面对齐"): lead text and summary run to the story's right edge,
+   in one column (two columns broke sentences across the gap; user 2026-12-11). */
+.story__lead, .story__summary { max-width: none; }
+/* Same left and right edges as the story (76rem − 2 × 1.5rem padding) for the pieces after it (alignment review 2026-12-11) */
+.proj .closing, .proj section.interactive { max-width: 73rem; margin-left: auto; margin-right: auto; }
+
+/* ---- Wider project pages (user 2026-12-11 "执行"): content up to 1440 px (90rem) instead of 1168 px;
+   on screens narrower than that nothing changes. Running text keeps a reading measure. ---- */
+.story { max-width: 93rem; }                                   /* 90rem content + 2 × 1.5rem padding */
+.story--paper { padding: 1px max(1.5rem, calc((100% - 93rem) / 2 + 1.5rem)); }
+.proj .closing, .proj section.interactive, .proj .models, .kr { max-width: 90rem; }
+.story__lead, .story__summary .story__sumtext p, .story__summary blockquote { max-width: 64rem; }
+.wrap.wide:has(> .proj) { max-width: calc(90rem + 2 * clamp(1rem, 3vw, 2.5rem)); }  /* outer frame no longer caps project pages at 84rem */
+/* same box as .story (93rem incl. 1.5rem side padding) so the left and right edges line up at every width */
+.proj .closing, .proj section.interactive { max-width: 93rem; padding-left: 1.5rem; padding-right: 1.5rem; box-sizing: border-box; }
+/* Katsura rebuild block: its scoped style (72rem) outranked the rule above; same box as .story */
+.proj .kr.kr { max-width: 93rem; padding-left: 1.5rem; padding-right: 1.5rem; box-sizing: border-box; }
+/* Phones: outer frame (1rem) + story padding (1.5rem) left only 295 of 375 px; trim the inner padding so every
+   project block sits 20 px from the screen edge, the same on all pages */
+@media (max-width: 760px) {
+  .story, .proj .closing, .proj section.interactive, .proj .kr.kr { padding-left: .25rem; padding-right: .25rem; }
+  .story--paper { padding-left: .25rem; padding-right: .25rem; }
+}

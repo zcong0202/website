@@ -1,0 +1,157 @@
+---
+// A2 Rethinking Fortification: "Layer the wall" (book p8, part 2) as an interactive piece, in place of the static figure
+// (user 2026-12-11: "这个大图处理成交互动态 下面的那个删了").
+// As in the book: exploded axon on the left, labels with leader lines, the program details on the right.
+// Dynamic: when it comes into view the three layers start stacked and pull apart, then each layer is brought forward in
+// turn; the program details come in when "Insert program" is up. Hover or click a label (or a detail) to take over.
+// Transparent PNGs (white cut out): _notes/scripts/interactive_a2_wall/make_a2_alpha.py. All words from the book, p8.
+interface Props { base?: string; }
+const { base = '/projects/rethinking-fortification/interactive' } = Astro.props;
+
+// band = the layer's strip of the 1207 x 2015 axon, in % of its height; at = where the leader line meets it
+const layers = [
+  { id: 'program', h: 'Insert program', t: 'Cafés, a farmers’ market, an amphitheater, lookouts and a climbing wall at points along the wall', top: 0, height: 25.6, at: 13 },
+  { id: 'circulation', h: 'Wall as circulation', t: 'A main loop along the wall, with links to the port, Postal Museum, City Hall and Rizal Park', top: 25.6, height: 25.6, at: 37 },
+  { id: 'existing', h: 'Existing condition', t: 'Wall segments 2 to 4 m high around the walled city', top: 51.2, height: 48.8, at: 57 },
+];
+const items = [
+  { id: 'sand_pit', h: 'Sand pit', w: 134, hh: 84 },
+  { id: 'amphitheater', h: 'Amphitheater', w: 468, hh: 230 },
+  { id: 'play_pools', h: 'Children’s play pools', w: 290, hh: 184 },
+  { id: 'slide', h: 'Slide', w: 470, hh: 220 },
+];
+---
+<figure class="a2l" data-a2l aria-label="Layer the wall: existing condition, wall as circulation, inserted program">
+  <div class="a2l__axon">
+    {layers.map((l) => (
+      <img src={`${base}/a2_layer_${l.id}.png`} class="a2l__lyr" data-layer={l.id} loading="lazy" decoding="async"
+           style={`top:${l.top}%;height:${l.height}%;transform:translateY(calc(var(--o-${l.id}, 0%) * ${(100 / l.height).toFixed(4)}))`}
+           alt={l.id === 'existing' ? 'Exploded axonometric of the Intramuros wall: existing condition at the bottom, wall as circulation, inserted program on top' : ''} />
+    ))}
+  </div>
+  <ul class="a2l__labels" role="list">
+    {layers.map((l) => (
+      <li style={`top:calc(${l.at}% + var(--o-${l.id}, 0%))`}>
+        <button type="button" class="a2l__btn" data-layer={l.id} aria-pressed="false">
+          <strong>{l.h}</strong><span>{l.t}</span>
+        </button>
+      </li>
+    ))}
+  </ul>
+  <div class="a2l__prog" data-layer="program">
+    <img class="a2l__node" src={`${base}/a2_node.png`} width="595" height="667" loading="lazy" decoding="async"
+         alt="Exploded axonometric of one program node on the wall" />
+    <ul class="a2l__items" role="list">
+      {items.map((it, i) => (
+        <li style={`--i:${i}`}>
+          <button type="button" class="a2l__item" data-item={it.id}>
+            <img src={`${base}/a2_${it.id}.png`} width={it.w} height={it.hh} loading="lazy" decoding="async" alt="" />
+            <span>{it.h}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  </div>
+</figure>
+
+<script>
+  // offsets (% of the axon height) when the layers are pushed together: each band slides down onto the next
+  const SHUT: Record<string, number> = { program: 20, circulation: 11, existing: 0 };
+  const ORDER = ['existing', 'circulation', 'program', ''];
+
+  document.querySelectorAll<HTMLElement>('[data-a2l]').forEach((root) => {
+    const btns = [...root.querySelectorAll<HTMLButtonElement>('.a2l__btn')];
+    const items = [...root.querySelectorAll<HTMLButtonElement>('.a2l__item')];
+    let timer: number | undefined, k = 0, started = false, manual = false;
+
+    const gap = (open: boolean) => { for (const id in SHUT) root.style.setProperty(`--o-${id}`, open ? '0%' : `${SHUT[id]}%`); };
+    const focus = (id: string) => {
+      root.dataset.focus = id;
+      btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.layer === id)));
+    };
+    const stopAuto = () => { manual = true; if (timer) { clearInterval(timer); timer = undefined; } };
+    const auto = () => {
+      if (timer || manual) return;
+      timer = window.setInterval(() => { k = (k + 1) % ORDER.length; focus(ORDER[k]); }, 2800);
+    };
+
+    btns.forEach((b) => {
+      b.addEventListener('mouseenter', () => { stopAuto(); focus(b.dataset.layer!); });
+      b.addEventListener('focus', () => { stopAuto(); focus(b.dataset.layer!); });
+      b.addEventListener('click', () => { stopAuto(); focus(root.dataset.focus === b.dataset.layer && b.matches(':focus-visible') ? '' : b.dataset.layer!); });
+    });
+    items.forEach((it) => {
+      it.addEventListener('mouseenter', () => { stopAuto(); focus('program'); root.dataset.item = it.dataset.item!; });
+      it.addEventListener('mouseleave', () => { root.dataset.item = ''; });
+      it.addEventListener('click', () => { stopAuto(); focus('program'); root.dataset.item = root.dataset.item === it.dataset.item ? '' : it.dataset.item!; });
+    });
+    root.addEventListener('mouseleave', () => { if (manual) { focus(''); root.dataset.item = ''; } });
+
+    // stacked until it comes into view, then pull apart and start the tour (plays even with reduced motion:
+    // the browser pane here reports it, and the user asked for movement)
+    gap(false);
+    new IntersectionObserver((es) => {
+      const on = es[0].isIntersecting;
+      if (on && !started) {
+        started = true;
+        setTimeout(() => { root.classList.add('a2l--open'); gap(true); }, 250);
+        setTimeout(() => { k = 0; if (!manual) focus(ORDER[0]); auto(); }, 1900);
+      } else if (on) auto();
+      else if (timer) { clearInterval(timer); timer = undefined; }
+    }, { threshold: 0.35 }).observe(root);
+  });
+</script>
+
+<style>
+  .a2l { margin: 0; display: grid; grid-template-columns: min(28rem, calc(84vh * .599)) minmax(12rem, 1fr) minmax(14rem, 1.15fr); gap: 1.5rem; align-items: start; color: var(--text); }
+  .a2l button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+  .a2l button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  .a2l__axon { position: relative; aspect-ratio: 1207 / 2015; }
+  .a2l__lyr { position: absolute; left: 0; width: 100%; pointer-events: none;
+    transition: transform 1.4s cubic-bezier(.2,.7,.2,1), opacity .45s ease; }
+  .a2l[data-focus='existing'] .a2l__lyr:not([data-layer='existing']),
+  .a2l[data-focus='circulation'] .a2l__lyr:not([data-layer='circulation']),
+  .a2l[data-focus='program'] .a2l__lyr:not([data-layer='program']) { opacity: .2; }
+
+  .a2l__labels { position: relative; list-style: none; margin: 0; padding: 0; align-self: stretch; }
+  .a2l__labels li { position: absolute; left: 0; right: 0; transform: translateY(-50%); transition: top 1.4s cubic-bezier(.2,.7,.2,1), opacity .4s; }
+  .a2l:not(.a2l--open) .a2l__labels li { opacity: 0; }
+  .a2l__btn { position: relative; display: block; width: 100%; max-width: 19rem; padding: .3rem 0 .3rem .9rem; border-left: 2px solid var(--rule) !important; font-size: .9rem; line-height: 1.4; }
+  .a2l__btn strong { display: block; font-weight: 600; }
+  .a2l__btn span { color: var(--muted); }
+  /* leader line back to the layer, as in the book */
+  .a2l__btn::before { content: ''; position: absolute; right: 100%; width: 3.2rem; top: 50%; border-top: 1px solid var(--rule); transition: border-color .3s; }
+  .a2l__btn::after { content: ''; position: absolute; left: calc(-3.2rem - 4px); top: calc(50% - 3px); width: 6px; height: 6px; border-radius: 50%; background: var(--rule); transition: background .3s; }
+  .a2l__btn[aria-pressed='true'] { border-left-color: var(--accent) !important; }
+  .a2l__btn[aria-pressed='true'] strong { color: var(--accent); }
+  .a2l__btn[aria-pressed='true'] span { color: var(--text); }
+  .a2l__btn[aria-pressed='true']::before { border-top-color: var(--accent); }
+  .a2l__btn[aria-pressed='true']::after { background: var(--accent); }
+
+  /* program details: quiet until "Insert program" is up (or nothing is singled out) */
+  .a2l__prog { border-left: 1px solid var(--rule); padding-left: 1.2rem; transition: opacity .45s, border-color .45s; }
+  .a2l[data-focus='existing'] .a2l__prog, .a2l[data-focus='circulation'] .a2l__prog { opacity: .25; }
+  .a2l[data-focus='program'] .a2l__prog { border-left-color: var(--accent); }
+  .a2l__node { display: block; width: 78%; height: auto; margin: 0 auto .8rem; }
+  .a2l__items { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 1.2rem; align-items: end; }
+  .a2l__item { display: grid; gap: .35rem; width: 100%; font-size: .8rem; color: var(--muted) !important; transition: transform .35s, opacity .35s; }
+  .a2l__item img { display: block; width: 100%; height: auto; max-height: 6rem; object-fit: contain; object-position: left bottom; }
+  .a2l__items li:first-child .a2l__item img { width: 45%; }
+  .a2l[data-focus='program'] .a2l__items li { animation: a2l-in .5s calc(var(--i) * .12s) both; }
+  .a2l[data-item]:not([data-item='']) .a2l__item:not(:hover) { opacity: .4; }
+  .a2l__item:hover, .a2l[data-item='sand_pit'] [data-item='sand_pit'], .a2l[data-item='amphitheater'] [data-item='amphitheater'],
+  .a2l[data-item='play_pools'] [data-item='play_pools'], .a2l[data-item='slide'] [data-item='slide'] { opacity: 1; color: var(--text) !important; transform: translateY(-3px); }
+  @keyframes a2l-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  @media (max-width: 900px) {
+    .a2l { grid-template-columns: 1fr; }
+    .a2l__axon { width: min(22rem, 100%); margin: 0 auto; }
+    .a2l__labels { display: grid; gap: .5rem; }
+    .a2l__labels li { position: static; transform: none; opacity: 1 !important; }
+    .a2l__btn { max-width: none; }
+    .a2l__btn::before, .a2l__btn::after { display: none; }
+    .a2l__prog { border-left: 0; padding-left: 0; }
+    .a2l__node { width: min(18rem, 70%); }
+  }
+</style>

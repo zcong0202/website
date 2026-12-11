@@ -1,6 +1,6 @@
 // Project story sections, taken word for word from the final portfolio book
-// (AUS_Portfolio_Book_v01_2026-12-10, pages A1 4–6, A2 7–9, C1 24–26). Figures are crops of the
-// book pages with their labels (script: _notes/scripts/project_story/crop_book_figures.py).
+// (AUS_Portfolio_Book_v01_2026-12-10: A1 4–6, A2 7–9, A3 10–12, B1 14–16, B2 17–19, B3 20–22, C1 24–26, C2 29, C3 30–32). Figures are crops of the
+// book pages with their labels (scripts: _notes/scripts/project_story/crop_book_figures.py and crop_book_figures_b2.py).
 // A1 leaves out three items not yet verified: "older shoreline", 12.4% and ≥ 6 m (W1 log 2026-12-11).
 const f = (slug, name, alt) => ({ src: `/projects/${slug}/story/${name}.jpg`, alt });
 
@@ -58,10 +58,11 @@ export const stories = {
         h: 'Opening the boundary',
         lead: ['Opening the boundary starts with reading it, not with removing the wall.'],
         figs: [
-          f('rethinking-fortification', 'read-boundary', 'Heritage photographs, daily use over 24 hours and the existing section of the edge'),
-          f('rethinking-fortification', 'layer-wall', 'Layered wall strategy: existing condition, wall as circulation, inserted program'),
+          f('rethinking-fortification', 'read-boundary', 'Heritage photographs and daily use over 24 hours'),
+          // the layered wall as an interactive piece (user 2026-12-11 "这个大图处理成交互动态"; "下面的那个删了" = the separate layer/step piece at the page bottom, now removed)
+          { embed: true },
           f('rethinking-fortification', 'one-segment', 'Four steps at one wall segment: start from the wall, interpret its form, add ecology, open access'),
-          f('rethinking-fortification', 'band-opened', 'The same band, opened: heritage, water and public life in section'),
+          // band-opened removed: the draggable existing / proposed section now opens the page (user 2026-12-11 "这个图放顶上了下面就不要了")
         ],
         notes: [
           ['Read', 'The edge is historical, social and physical. Its width, not the wall, keeps the city apart.'],
@@ -74,8 +75,9 @@ export const stories = {
       {
         h: 'Shaping the moat',
         figs: [
-          f('rethinking-fortification', 'master-plan', 'Master plan of Intramuros with program and prototype sites C–E'),
-          f('rethinking-fortification', 'prototypes', 'Three water-treatment prototypes: sediment pond, terrace wetland, shallow water treatment channel'),
+          // master plan now sits inside A2Protos so its C–E markers drive the prototypes (user 2026-12-11)
+          // the tall prototypes figure became A2Protos: model beside axonometric, C → D → E (user 2026-12-11)
+          { embed: 2 },
           f('rethinking-fortification', 'moat-section', 'Wall, moat and raised ground with rainy- and dry-season water levels and planting'),
         ],
       },
@@ -83,6 +85,224 @@ export const stories = {
     summary: {
       h: 'What else can a boundary hold?',
       paras: ['The project treats the wall and moat of Intramuros as a wide band, not a single line, and reads it as historic, social and physical. Study models and water-treatment prototypes then bring heritage, water and public life into one system. The wall stays; the moat becomes a resilient zone that links the walled city to the city around it. A boundary built for defense becomes a question that design, ecology and heritage answer together.'],
+    },
+  },
+
+  'panda-window': {
+    steps: [
+      {
+        h: 'Four layers, one view',
+        figs: [
+          f('panda-window', 'four-layers', 'Aerial view of the park with landscape features, panda gardens, planting and water labelled A–J, the cable car, panda village and main park road'),
+          f('panda-window', 'layer-plans', 'Letters A–J tie the four layer plans to the view: water, planting, panda gardens and landscape features'),
+        ],
+      },
+      {
+        h: 'Letting habitat lead',
+        lead: ['Starting from what a panda needs rather than a program, the plan lets suitability decide where to build and restored forest links the rest.'],
+        figs: [
+          f('panda-window', 'panda-needs', 'Panda needs set the site’s ecological bands, from core habitat to parkland'),
+          f('panda-window', 'suitability', 'Habitat maps and building-land maps overlay to define the park layout'),
+          f('panda-window', 'umbrella', 'A 4 km² panda umbrella covers forest succession from weeds to hardwood; facility groups sit 100 m apart'),
+          f('panda-window', 'restore-forest', 'Sections at year 0, 5 and 15; forest hubs and a stream corridor seed two restoration zones'),
+        ],
+        notes: [
+          ['Needs', 'Habitat factors set the brief; protecting the panda protects the wider forest.'],
+          ['Overlay', 'Habitat maps show where animals can live; land maps keep building on former homesteads.'],
+          ['Place', 'Panda houses sit where both maps agree, linked by one main park road.'],
+          ['Restore', 'Two restoration zones bring back canopy in 15–30 years instead of 50–150.'],
+        ],
+      },
+      {
+        h: 'One valley, pandas and people',
+        figs: [
+          f('panda-window', 'panda-gardens', 'Four panda gardens: wetland, forest, bamboo and valley, each with a different relation to water'),
+          f('panda-window', 'water-system', 'Water system: store, purify, delay and infiltrate'),
+          f('panda-window', 'master-plan', 'Panda Forest Park master plan with its program'),
+          f('panda-window', 'valley-section', 'Panda houses, visitor places and restored forest along one stream valley; section from valley to entrance'),
+        ],
+      },
+    ],
+    summary: {
+      h: 'Planning from the animal outward',
+      paras: ['Panda Window starts with an animal rather than a program. Read as maps, a panda’s needs for cool air, canopy, humidity and gentle slopes set the limits for everyone else: buildings stay on land that villagers had already cleared, and the slopes around them grow back into forest. The plan was never built, but it asks a question that reaches beyond pandas: what does a valley look like when another species holds the brief?'],
+    },
+  },
+
+  'dragon-scales': {
+    steps: [
+      {
+        h: 'One cell, one dragon’s back',
+        lead: ['Longhua Temple, Shanghai’s oldest, takes its name from Maitreya’s dragon-flower tree; across the street, the water feature gives that dragon a body. The scales are governed by one parametric cell, so a single rule shapes the field, the water and the carved parts.'],
+        figs: [
+          f('dragon-scales', 'one-cell', 'Nine-cell patch, every scale in plan; wall colored by height: one cell, 201 scales, the wall climbs 2.4 m'),
+          f('dragon-scales', 'street-site', 'Street and site: the water feature across the street from the temple'),
+          f('dragon-scales', 'surface-study', 'Site plan and four surface options tested: stepped bands, planted terraces, round scales, faceted cones'),
+          f('dragon-scales', 'structure-water', 'Exploded shells, water system and cell module; levels in m'),
+        ],
+        notes: [
+          ['Temple and market', 'A temple of seventeen centuries faces a new commercial block; the corner was designed to hold both, the sacred and the everyday.'],
+          ['From name to form', 'Four surfaces were tested on one white model: bands, terraces, cones and scales; only the scales let the dragon in the temple’s name surface on the street.'],
+          ['One cell, 201 scales', 'A warped cell is arrayed along the curved pool and graded up the wall to 2.4 m; all 201 scales come from one rule.'],
+          ['From model to stone', 'A particle flow simulation tested water over the cells before detailing; the cell edges became the joints of the carved stone panels.'],
+        ],
+      },
+      {
+        h: 'From model to carved stone',
+        figs: [
+          // metal and stone shells side by side (user 2026-12-11 "并排")
+          { row: [
+            f('dragon-scales', 'support-a', 'A, metal shell: 5 mm aged, scratched stainless steel on 80 × 80 mm steel tubes'),
+            f('dragon-scales', 'support-b', 'B, stone shell: 50 mm carved stone on a steel frame; joints follow the scale pattern'),
+          ] },
+          f('dragon-scales', 'stones', 'Four black stones and one steel compared under outdoor light'),
+          // 3D shells with the materials above to try on (user 2026-12-11: moved under the samples, "给几种材质 点一下")
+          { embed: true },
+        ],
+      },
+    ],
+    summary: {
+      h: 'Concept to geometry, then construction',
+      paras: ['Parametric design can make almost any form, but a complex form is not yet a design: it needs roots in its place and a way to be built. Dragon Scales is a small test of both. Across from Longhua Temple, it gives the temple’s dragon a body in water. One warped cell sets every scale; flow simulation, stone and steel samples and a full-size carved mock-up tested whether it could be built. A small corner, taken from culture to concept and from technique to the made piece.'],
+    },
+  },
+
+  'galaxy-gate': {
+    steps: [
+      {
+        h: 'From ring rule to steel and skin',
+        lead: ['At the park end of a footbridge on the Guangzhou waterfront, the gate takes its form from a galaxy’s turning swirl. One ring geometry sets the form, the steel frame and the panel module together.'],
+        figs: [
+          // the form-study animation the book's four frames come from (merge.mp4; user 2026-12-11)
+          { video: '/projects/galaxy-gate/video/form-study.mp4', poster: '/projects/galaxy-gate/video/form-study.jpg', alt: 'Form-study animation: one ring, rotated copies, axis tilted, ring knot', cap: 'One ring · Rotated copies · Axis tilted · Ring knot' },
+          f('galaxy-gate', 'ring-rule', 'Ring rule: one ring, inclined and turned in 15° steps around the landing'),
+          f('galaxy-gate', 'plan-span', 'Site plan over Linjiang Avenue and deck section'),
+          f('galaxy-gate', 'steel-skin-top', 'Steel and skin: ring beams, brackets, skin panels'),
+          // the design development model as its animation: copper rings rise, the camera turns inside (1920 1080 240f.mp4; user 2026-12-11)
+          // video and skin build-up side by side, as on the book page (user 2026-12-11 "不要分两排")
+          { cols: '2.06fr 1fr', row: [
+            { video: '/projects/galaxy-gate/video/ring-build.mp4', poster: '/projects/galaxy-gate/video/ring-build.jpg', alt: 'Design development model: the copper ring beams rise into the bridge, then the camera turns inside', cap: 'Design development model · Ring beams clad panel by panel' },
+            f('galaxy-gate', 'skin-buildup', 'Skin build-up: 500 × 1500 mm panel, brackets, ring beam'),
+          ] },
+        ],
+        notes: [
+          ['From swirl to ring', 'A spiral sketch and a galaxy image set the theme; one ring, copied around an axis and then tilted, turned the swirl into an arch.'],
+          ['Two rounds of form', 'A stainless-steel concept became a copper-toned ring system; copper was chosen over anodized aluminum.'],
+          ['Structure', 'Fifteen ring beams, 200 × 300 mm, run into the ground; the rings were cut into steel segments that could be built.'],
+          ['Skin and span', '500 × 1500 mm panels, 50% open, sit on brackets with 5 mm joints; one pier in the median leaves 5.25 m clear for the steel box deck.'],
+        ],
+      },
+      {
+        h: 'From the plaza to the river',
+        figs: [
+          f('galaxy-gate', 'bridge-city', 'Landing on the waterfront: the rings open toward the river promenade'),
+          f('galaxy-gate', 'at-the-gate', 'Up the stair, through the rings; fountains at the foot of the gate at night'),
+          // one full-width render: click a material to switch, drag the divider to compare (user 2026-12-11)
+          { embed: true },
+        ],
+      },
+    ],
+    summary: {
+      h: 'A small gate, decided at the joint',
+      paras: ['Galaxy Gate is a small structure, and at this scale the idea is tested up close: every ring, brace and panel is seen from the stair. A swirl means little until it can stand as steel and be made as a skin. Structure and material were worked out with the engineers, and their effects, the tone of the metal and the light through the skin, became part of the design, not a finish added after it. Material and detail, not the curve alone, decide what the gate becomes.'],
+    },
+  },
+
+  'cloud-nest': {
+    steps: [
+      {
+        h: 'Concept and structure',
+        lead: ['Leasing standard scaffolding let construction be fast, cheap and low-carbon. Stepped and partly cantilevered, the frame made room enough for the festival’s events. The green safety mesh that wraps China’s building sites here wrapped the scaffold itself, cut into pixelated bands, so the wrapping became the work, familiar and strange at once. After the festival the tubes went back to market, into the next building site, and the shore was reset.'],
+        figs: [
+          // the sketch animation that opens the Cloud Nest film, in place of the three stills (user 2026-12-11)
+          { video: '/projects/cloud-nest/video/sketch.mp4', poster: '/projects/cloud-nest/video/sketch.jpg', alt: 'Life-cycle sketch animation: build, stand, return', cap: '1 Build · 2 Stand · 3 Return' },
+          f('cloud-nest', 'scaffold-nest', 'Scaffold and mesh in the city, and the same kit in the countryside, on site'),
+          f('cloud-nest', 'city-country', 'City into country, country into city: leased, built, returned, October 18 to November 19'),
+          // the build sequence as one animation: drawing and fixed-camera site photo step by step (user 2026-12-11)
+          { embed: 2 },
+          // rotatable 3D model that pulls apart level by level, in place of the book's layers figure (user 2026-12-11)
+          { embed: true },
+          f('cloud-nest', 'numbers', '1.5 days to raise the frame; 153 m² of green safety mesh; 22.4k RMB for the whole pavilion'),
+        ],
+      },
+      {
+        h: 'Artistic and public',
+        figs: [
+          f('cloud-nest', 'rendering', 'Design rendering: the nest on the lakeshore'),
+          f('cloud-nest', 'site-signs', 'Three standard site signs and two made for the nest'),
+        ],
+        // close-in to far-off photos as a flip-through gallery, in place of the book's 2 x 4 grid (user 2026-12-11)
+        gallery: [
+          { src: '/projects/cloud-nest/gallery/looking-up.jpg', alt: 'Looking up: Tubes, couplers and mesh against the sky', t: 'Looking up', d: 'Tubes, couplers and mesh against the sky' },
+          { src: '/projects/cloud-nest/gallery/familiar-strange.jpg', alt: 'Familiar, made strange: Safety mesh among the wildflowers', t: 'Familiar, made strange', d: 'Safety mesh among the wildflowers' },
+          { src: '/projects/cloud-nest/gallery/real-builders.jpg', alt: 'Real builders: The crew hanging the mesh', t: 'Real builders', d: 'The crew hanging the mesh' },
+          { src: '/projects/cloud-nest/gallery/signs-in-use.jpg', alt: 'Signs in use: A visitor in a helmet, under the helmet sign', t: 'Signs in use', d: 'A visitor in a helmet, under the helmet sign' },
+          { src: '/projects/cloud-nest/gallery/from-the-air.jpg', alt: 'From the air: On the point, anglers along the shore', t: 'From the air', d: 'On the point, anglers along the shore' },
+          { src: '/projects/cloud-nest/gallery/from-above.jpg', alt: 'From above: The plan as built', t: 'From above', d: 'The plan as built' },
+          { src: '/projects/cloud-nest/gallery/after-dark.jpg', alt: 'After dark: The frame lit violet', t: 'After dark', d: 'The frame lit violet' },
+          { src: '/projects/cloud-nest/gallery/site-light.jpg', alt: 'Site light: A torch standing in for a site floodlight', t: 'Site light', d: 'A torch standing in for a site floodlight' },
+        ],
+      },
+    ],
+    summary: {
+      h: 'Designed to be given back',
+      paras: ['Cloud Nest sends “the city” the other way: scaffolding, long the edge of every growing Chinese city, went into the hills, briefly and lightly, then came back. Assembling and vanishing, it showed that an ordinary memory is as precious as a great spectacle. Structure is function and skin is content: Cloud Nest was left raw, its builders and building process in view, so that it keeps its “raw power” and brings art back to the public.'],
+    },
+  },
+
+  'katsura': {
+    steps: [
+      {
+        h: 'A second reading',
+        figs: [
+          f('katsura', 'four-readings', 'Four readings of one villa, 1953 to 2019'),
+          f('katsura', 'narrate', 'The Mystery behind Katsura: the printed book open at the site plan, each numbered stop opens a plate'),
+          f('katsura', 're-enter', 'Re-enter: scan the drawing, the Old Shoin rises on the page, a pinch zooms inside'),
+        ],
+      },
+    ],
+    summary: {
+      h: 'Reading a photograph, walking into a book',
+      paras: ['Yasuhiro Ishimoto’s 1960 photographs presented Katsura, a seventeenth-century villa, as modern line and plane. Katsura Mystery reads the villa a second time with the tools of 2019, and asks what a heritage site gains when its best-known images are taken back into space. Technique and narrative lead each other. His frames chose where to scan; the scans returned depth to his flat views; the book retells the visit as a walk, and its pages open the models on a phone. The photograph stays, now as a way in.'],
+    },
+  },
+
+  'green-dream': {
+    steps: [
+      {
+        h: 'Xuhui as a wild field',
+        lead: ['The chassis of a green forest abstracts the map of Xuhui, Shanghai, with a bed placed sound asleep on the coordinates of the Tianlin exhibition area; surreal floating stones and a ladder ascending to the sky—where dreams are born.'],
+        figs: [
+          f('green-dream', 'concept-sketches', 'Concept sketches: nature, surreal art, city'),
+          // the terrain animation the book names, in place of the outline sketch that repeats the concept sketch above (user 2026-12-11 "重复了")
+          { video: '/projects/green-dream/video/terrain.mp4', poster: '/projects/green-dream/video/terrain.jpg', alt: 'Terrain animation: the outline of Xuhui District becomes a moss island; the view drops to the bed at its center', cap: 'First nature: Xuhui, shrunk into moss · The district map’s outline becomes the island’s edge; moss builds meadow and forest; a bed marks this venue' },
+          f('green-dream', 'second-nature', 'Second nature: the empty hall before, and a section with suspended stones, vine ladder and mirror ring'),
+          // the plan with visitors walking, pausing at the moss and sitting on the cloud seats (user 2026-12-11 "能不能做出动态的")
+          { embed: true },
+          f('green-dream', 'numbers', '328 m² by the service desk; 10 days from an empty hall to a finished installation; 60k RMB'),
+        ],
+      },
+      {
+        h: 'Into the dream',
+        // the line-art poster, full width; click to zoom into the drawing (user 2026-12-11: use the poster material)
+        figs: [{ src: '/projects/green-dream/poster/linework.jpg', alt: 'Line-art poster: a girl on a bed among sheep looks up a vine ladder to a cloud ring opening on the moon and planets; stones float over the moss field' }],
+        // flip-through large photos (user 2026-12-11); the suspended-stones photo is cut above the seated visitors.
+        gallery: [
+          { src: '/projects/green-dream/gallery/first-nature.jpg', alt: 'A bed among sheep and wooden houses on the moss island', t: 'First nature', d: 'A bed among sheep and wooden houses' },
+          { src: '/projects/green-dream/gallery/garden-stones.jpg', alt: 'Rock and moss at model scale', t: 'Garden stones', d: 'Rock and moss at model scale' },
+          { src: '/projects/green-dream/gallery/suspended-stones.jpg', alt: 'Moss-covered stones hanging under the mirror ring', t: 'Suspended stones', d: 'They seem to escape gravity' },
+          { src: '/projects/green-dream/gallery/second-nature.jpg', alt: 'The mirror ring and vine ladder overhead', t: 'Second nature', d: 'Surreal art overhead' },
+          // people in the dream, book p32 bottom row (user 2026-12-11 "小孩那四张图加进去也")
+          { src: '/projects/green-dream/gallery/looking-in.jpg', alt: 'Two girls lean over the steel rim of the moss island', t: 'Looking in', d: 'Children lean over the steel rim' },
+          { src: '/projects/green-dream/gallery/sitting-lying.jpg', alt: 'Two visitors on cloud seats, one sitting, one lying down', t: 'Sitting and lying', d: 'The two visitors from above, now at eye level' },
+          { src: '/projects/green-dream/gallery/a-nap.jpg', alt: 'A boy asleep on a white cloud seat beside the moss', t: 'A nap', d: 'A child asleep on a cloud seat' },
+          { src: '/projects/green-dream/gallery/forest-edge.jpg', alt: 'A visitor in a wheelchair stops at the edge of the planting', t: 'At the forest edge', d: 'A visitor in a wheelchair stops' },
+        ],
+      },
+    ],
+    summary: {
+      h: 'Where the city lies down to dream',
+      paras: ['With the fantasy of returning to the wild, Green Dream rendered Xuhui District as a miniature wild field and recombined everyday things into a surreal scene. For one season, the entrance hall held a dream anyone could lie down in. Busy people paused to look down at the field, look up into the mirror and whisper to the cosmos; some took a nap. Children turned the cloud seats into slides, seesaws and jumping platforms, finding more uses than the design foresaw. The wild is the city’s dream.'],
     },
   },
 

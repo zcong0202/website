@@ -1,0 +1,349 @@
+---
+// B1 Dragon Scales (Longhua water feature): the stainless-steel shells as a rotatable 3D model that
+// lifts off its base, standing in for the book figure "Structure and water system".
+// Model: public/projects/dragon-scales/model/dragon_scales.glb, built from the tender SketchUp model
+// (via 3dm) by _notes/scripts/b1_scales_model/build_b1_scales_glb.py. Nodes under `DragonScales`:
+// Shell75 (long curved shell), Shell37 (half-pipe shell), Stone (dark stone backing of the half-pipe).
+// The source model holds no basin, pump pit, treatment unit, 9.6 sq m shell or pipes, so none are shown.
+// three.js loads only when the figure nears the viewport. Reduced motion: no auto-rotate, no
+// tweening, no automatic first explode.
+interface Props {
+  /** GLB path (default: the public dragon-scales model). */
+  src?: string;
+  /** Optional caption under the piece. */
+  caption?: string;
+}
+const { src = '/projects/dragon-scales/model/dragon_scales.glb', caption } = Astro.props;
+// Material choice (user 2026-12-11 "这个可以放在这里给几种材质 点一下"): the book's stainless steel plus the
+// four black stones and one steel compared on p16; names and finishes from the book. Swatches cut from the book samples.
+const mats = [
+  { id: 'steel', h: 'Stainless steel', f: 'Aged, scratched', sw: '' },
+  { id: 'galaxy', h: 'Black Galaxy', f: 'polished', sw: 'black-galaxy' },
+  { id: 'shanxi', h: 'Shanxi Black', f: 'polished', sw: 'shanxi-black' },
+  { id: 'sesame', h: 'Sesame Black', f: 'polished', sw: 'sesame-black' },
+  { id: 'manila', h: 'Manila Black', f: 'polished', sw: 'manila-black' },
+  { id: 'blacksteel', h: 'Black steel', f: 'mirror finish', sw: 'black-steel' },
+];
+---
+<figure class="b1s" data-src={src}>
+  <div class="b1s__stage">
+    <canvas class="b1s__canvas" role="img" aria-label="Stainless steel shells, 3D model. Drag to rotate, scroll or pinch to zoom."></canvas>
+    {/* shell labels removed (user 2026-12-11 "模型上标注不要了"); material and area stay in the swatches and the book figure */}
+    <p class="b1s__status" aria-live="polite">3D model</p>
+    <p class="b1s__hint" hidden><span class="b1s__hint--mouse">Drag to rotate · scroll to zoom</span><span class="b1s__hint--touch">Drag to rotate · pinch to zoom</span></p>
+    <noscript><img class="b1s__fallback" src="/projects/dragon-scales/story/structure-water.jpg" alt="Structure and water system." /></noscript>
+  </div>
+
+  <div class="b1s__mats" role="group" aria-label="Shell material">
+    {mats.map((m, i) => (
+      <button type="button" class="b1s__mat" data-mat={m.id} data-h={m.h} data-f={m.f} aria-pressed={i === 0 ? 'true' : 'false'}>
+        <span class={`b1s__sw b1s__sw--${m.id}`} style={m.sw ? `background-image:url(/projects/dragon-scales/materials/${m.sw}.jpg)` : ''}></span>
+        <span class="b1s__mt"><b>{m.h}</b>{m.f}</span>
+      </button>
+    ))}
+  </div>
+
+  <div class="b1s__controls">
+    <div class="b1s__explode" role="group" aria-label="Assembled or exploded">
+      <button type="button" class="b1s__btn" data-go="0" aria-pressed="true">Assembled</button>
+      <input class="b1s__range" type="range" min="0" max="100" step="1" value="0" aria-label="Shell lift, assembled to exploded" />
+      <button type="button" class="b1s__btn" data-go="1" aria-pressed="false">Exploded</button>
+    </div>
+  </div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<script>
+  // lift of each shell when fully exploded (m); the stone backing stays on the ground
+  const LIFT: Record<string, number> = { Shell75: 2.6, Shell37: 3.2 };
+  const AIM = 0.35;         // orbit centre height as a share of the current model height (the long shell sits low)
+
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const touchFirst = window.matchMedia('(hover: none)').matches;
+
+  type Three = typeof import('three');
+  type V3 = import('three').Vector3;
+
+  const start = async (fig: HTMLElement) => {
+    const canvas = fig.querySelector<HTMLCanvasElement>('.b1s__canvas')!;
+    const status = fig.querySelector<HTMLElement>('.b1s__status')!;
+    const hint = fig.querySelector<HTMLElement>('.b1s__hint')!;
+    const range = fig.querySelector<HTMLInputElement>('.b1s__range')!;
+    const goBtns = fig.querySelectorAll<HTMLButtonElement>('[data-go]');
+    const tags = new Map<string, HTMLElement>();
+    fig.querySelectorAll<HTMLElement>('[data-tag]').forEach((el) => tags.set(el.dataset.tag!, el));
+    status.textContent = 'Loading 3D model…';
+
+    let THREE: Three;
+    let OrbitControls: typeof import('three/examples/jsm/controls/OrbitControls.js').OrbitControls;
+    let RoomEnvironment: typeof import('three/examples/jsm/environments/RoomEnvironment.js').RoomEnvironment;
+    let gltf: import('three/examples/jsm/loaders/GLTFLoader.js').GLTF;
+    try {
+      const [T, oc, re, gl] = await Promise.all([
+        import('three'),
+        import('three/examples/jsm/controls/OrbitControls.js'),
+        import('three/examples/jsm/environments/RoomEnvironment.js'),
+        import('three/examples/jsm/loaders/GLTFLoader.js'),
+      ]);
+      THREE = T; OrbitControls = oc.OrbitControls; RoomEnvironment = re.RoomEnvironment;
+      gltf = await new gl.GLTFLoader().loadAsync(fig.dataset.src!);
+    } catch (err) {
+      status.textContent = 'The 3D model could not be loaded.';
+      console.error(err);
+      return;
+    }
+
+    // ---------- scene ----------
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setClearColor(0x000000, 0);
+    const scene = new THREE.Scene();
+    // soft studio reflections so the brushed steel reads as metal, not as flat paint
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+    const sun = new THREE.DirectionalLight(0xffffff, 1.2);
+    sun.position.set(-8, 14, 10);
+    scene.add(sun);
+
+    const model = gltf.scene;
+    scene.add(model);
+
+    const steel = new THREE.MeshStandardMaterial({
+      color: 0xa3a8ad, metalness: 0.85, roughness: 0.42, flatShading: true, side: THREE.DoubleSide,
+    });
+    // look of each material (approximate: colour, metal and gloss only, no stone grain)
+    const LOOK: Record<string, [number, number, number]> = {
+      steel: [0xa3a8ad, 0.85, 0.42], galaxy: [0x1b1a18, 0.15, 0.14], shanxi: [0x101012, 0.1, 0.1],
+      sesame: [0x4a4a48, 0.05, 0.22], manila: [0x2b2a28, 0.08, 0.26], blacksteel: [0x1c1d20, 1, 0.06],
+    };
+    const mbtns = [...fig.querySelectorAll<HTMLButtonElement>('.b1s__mat')];
+    mbtns.forEach((b) => b.addEventListener('click', () => {
+      const [c, m, r] = LOOK[b.dataset.mat!];
+      steel.color.setHex(c); steel.metalness = m; steel.roughness = r; steel.needsUpdate = true;
+      mbtns.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      fig.querySelectorAll('.b1s__mname').forEach((e) => (e.textContent = b.dataset.h!));
+      fig.querySelectorAll('.b1s__mfin').forEach((e) => (e.textContent = b.dataset.f!));
+      canvas.setAttribute('aria-label', `${b.dataset.h} shells, 3D model. Drag to rotate, scroll or pinch to zoom.`);
+      lastT = -1;
+    }));
+    const stone = new THREE.MeshStandardMaterial({ color: 0x2e2e2c, metalness: 0, roughness: 0.9, flatShading: true });
+    const ghost = new THREE.MeshBasicMaterial({ color: 0x1c1c1a, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+
+    type Part = { key: string; obj: import('three').Object3D; lift: number; anchor: V3; feet: V3[]; shadow?: import('three').Mesh };
+    const parts: Part[] = [];
+    model.traverse((o) => {
+      const mesh = o as import('three').Mesh;
+      if (!mesh.isMesh) return;
+      const key = /Shell75/.test(o.name) ? 'Shell75' : /Shell37/.test(o.name) ? 'Shell37' : 'Stone';
+      mesh.material = key === 'Stone' ? stone : steel;
+      parts.push({ key, obj: mesh, lift: LIFT[key] ?? 0, anchor: new THREE.Vector3(), feet: [] });
+    });
+    model.updateMatrixWorld(true);
+
+    const guide: number[] = [];
+    for (const p of parts) {
+      if (!p.lift) continue;
+      const mesh = p.obj as import('three').Mesh;
+      const b = new THREE.Box3().setFromObject(mesh);
+      const c = b.getCenter(new THREE.Vector3());
+      // label sits on the shell: the surface point nearest the shell's centre in plan (set below), a little above it
+      p.anchor.set(c.x, b.max.y, c.z);
+      // footprint: the same geometry squashed flat onto the ground; fades in as the shell lifts
+      const sh = new THREE.Mesh(mesh.geometry, ghost);
+      sh.applyMatrix4(mesh.matrixWorld);
+      sh.scale.y = 0.001; sh.position.y = 0.01; sh.renderOrder = -1;
+      scene.add(sh); p.shadow = sh;
+      // dashed lift lines from four outer points of the shell (as in the book's exploded view)
+      const pos = mesh.geometry.getAttribute('position');
+      const w = new THREE.Vector3();
+      const dirs = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+      const best = dirs.map(() => ({ s: -Infinity, v: new THREE.Vector3() }));
+      let near = Infinity;
+      for (let i = 0; i < pos.count; i++) {
+        w.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+        const dd = (w.x - c.x) ** 2 + (w.z - c.z) ** 2;
+        if (dd < near) { near = dd; p.anchor.set(w.x, w.y + 0.15, w.z); }
+        dirs.forEach(([dx, dz], k) => {
+          const s = dx * w.x + dz * w.z;
+          if (s > best[k].s) { best[k].s = s; best[k].v.copy(w); }
+        });
+      }
+      p.feet = best.map((q) => q.v.clone());
+      for (let k = 0; k < p.feet.length; k++) guide.push(0, 0, 0, 0, 0, 0);
+    }
+    const guideGeo = new THREE.BufferGeometry();
+    guideGeo.setAttribute('position', new THREE.Float32BufferAttribute(guide, 3));
+    const guideMat = new THREE.LineDashedMaterial({ color: 0x1c1c1a, dashSize: 0.18, gapSize: 0.14, transparent: true, opacity: 0 });
+    const guides = new THREE.LineSegments(guideGeo, guideMat);
+    scene.add(guides);
+
+    const whole = new THREE.Box3().setFromObject(model);
+    const ctr = whole.getCenter(new THREE.Vector3());
+    // the two shells sit on a plan diagonal, so fit the full plan diagonal (else portrait screens crop them)
+    const span = Math.hypot(whole.max.x - whole.min.x, whole.max.z - whole.min.z);
+    const maxLift = Math.max(...Object.values(LIFT));
+    const heightAt = (t: number) => whole.max.y + maxLift * t;
+    const radiusAt = (t: number) => 0.5 * Math.hypot(span, heightAt(t));
+
+    const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 400);
+    const ctl = new OrbitControls(cam, canvas);
+    ctl.enableDamping = !reduce;
+    ctl.enablePan = false;
+    ctl.minDistance = 4; ctl.maxDistance = 120;
+    ctl.maxPolarAngle = Math.PI * 0.49;          // stay above the ground
+    ctl.autoRotate = !reduce; ctl.autoRotateSpeed = 0.4;
+    ctl.addEventListener('start', () => { ctl.autoRotate = false; });
+
+    const fitDist = (t: number) => {
+      const v = THREE.MathUtils.degToRad(cam.fov) / 2;
+      const h = Math.atan(Math.tan(v) * cam.aspect);
+      // the model is low and wide, so on landscape screens the bounding sphere can be tightened
+      return (radiusAt(t) / Math.sin(Math.min(v, h))) * (cam.aspect >= 1 ? 0.8 : 0.98);
+    };
+    // start: raised view from the open side of the half-pipe shell, both shells in frame
+    const dir0 = new THREE.Vector3(-0.7, 0.8, -1).normalize();
+    ctl.target.set(ctr.x, heightAt(0) * AIM, ctr.z);
+    cam.position.copy(ctl.target).addScaledVector(dir0, 30);
+
+    // ---------- explode state ----------
+    let t = 0, goal = 0, lastT = -1, lastFit = 0;
+    const gp = guideGeo.getAttribute('position') as import('three').BufferAttribute;
+    const apply = () => {
+      let k = 0;
+      for (const p of parts) {
+        if (!p.lift) continue;
+        p.obj.position.y = p.lift * t;
+        for (const f of p.feet) {
+          gp.setXYZ(k++, f.x, f.y, f.z);
+          gp.setXYZ(k++, f.x, f.y + p.lift * t, f.z);
+        }
+      }
+      gp.needsUpdate = true;
+      guides.computeLineDistances();
+      guideMat.opacity = 0.7 * Math.min(1, t * 3);
+      ghost.opacity = 0.1 * Math.min(1, t * 3);
+      const ty = heightAt(t) * AIM;
+      const dy = ty - ctl.target.y;
+      ctl.target.y += dy; cam.position.y += dy;
+      const f = fitDist(t);
+      if (lastFit > 0) cam.position.sub(ctl.target).multiplyScalar(f / lastFit).add(ctl.target);
+      lastFit = f;
+      lastT = t;
+      range.value = String(Math.round(t * 100));
+      goBtns.forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.go === '1') === (t > 0.5))));
+    };
+    const setGoal = (v: number, animate = !reduce) => { goal = v; if (!animate) t = v; };
+    goBtns.forEach((b) => b.addEventListener('click', () => setGoal(Number(b.dataset.go))));
+    range.addEventListener('input', () => setGoal(Number(range.value) / 100, false));
+
+    // ---------- size, tags, loop ----------
+    const size = () => {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+      lastFit = 0; lastT = -1;
+      cam.position.sub(ctl.target).setLength(fitDist(t)).add(ctl.target);
+    };
+    size(); new ResizeObserver(size).observe(canvas);
+
+    const v = new THREE.Vector3();
+    const placeTags = () => {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      for (const p of parts) {
+        const el = tags.get(p.key);
+        if (!el) continue;
+        v.copy(p.anchor); v.y += p.obj.position.y; v.project(cam);
+        const x = ((v.x + 1) / 2) * w;
+        el.style.transform = `translate(${x}px, ${((1 - v.y) / 2) * h}px)`;
+        el.style.visibility = v.z > 1 ? 'hidden' : '';
+        // near the right edge the label flips to the left of its leader so it is not cut off
+        el.classList.toggle('is-flip', x + el.offsetWidth + 8 > w);
+      }
+    };
+
+    let visible = true;
+    new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(canvas);
+    const clock = new THREE.Clock();
+    renderer.setAnimationLoop(() => {
+      const dt = Math.min(clock.getDelta(), 0.1);
+      if (!visible) return;
+      if (t !== goal) {
+        const step = dt / 1.1;
+        t = Math.abs(goal - t) <= step ? goal : t + Math.sign(goal - t) * step;
+      }
+      if (t !== lastT) apply();
+      ctl.update();
+      placeTags();
+      renderer.render(scene, cam);
+    });
+    apply();
+
+    status.hidden = true;
+    hint.hidden = false;
+    fig.classList.add('is-ready');
+    if (!reduce) setTimeout(() => { if (goal === 0 && t === 0) setGoal(1); }, 900);
+    if (touchFirst) fig.classList.add('is-touch');
+  };
+
+  document.querySelectorAll<HTMLElement>('.b1s').forEach((fig) => {
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      start(fig);
+    }, { rootMargin: '300px 0px' });
+    io.observe(fig);
+  });
+</script>
+
+<style>
+  .b1s { margin: 0; }
+  .b1s__stage { position: relative; aspect-ratio: 4 / 3; max-height: 82vh; width: 100%; overflow: hidden; }
+  @media (max-width: 640px) { .b1s__stage { aspect-ratio: 4 / 5; } }
+  .b1s__canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+  .b1s__canvas:active { cursor: grabbing; }
+  .b1s__fallback { width: 100%; height: 100%; object-fit: contain; }
+
+  .b1s__tags { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s; }
+  .b1s.is-ready .b1s__tags { opacity: 1; }
+  .b1s__tag {
+    position: absolute; left: 0; top: 0; will-change: transform;
+    margin: -2.2rem 0 0 0; padding-left: .55rem; white-space: nowrap;
+    font: 600 .78rem/1.1 var(--sans); color: var(--text);
+    border-left: 1.5px solid var(--muted);
+  }
+  .b1s__tag.is-flip { translate: -100% 0; padding: 0 .55rem 0 0; text-align: right; border-left: 0; border-right: 1.5px solid var(--muted); }
+  .b1s__tag small { display: block; font: 400 .72rem/1.2 var(--sans); color: var(--muted); margin-top: .1rem; }
+
+  .b1s__status { position: absolute; inset: 0; margin: auto; width: max-content; height: max-content; font: .75rem var(--mono); color: var(--muted); }
+  .b1s__hint { position: absolute; left: .75rem; bottom: .6rem; margin: 0; font: .7rem var(--mono); color: var(--muted); pointer-events: none; }
+  .b1s__hint--touch { display: none; }
+  .b1s.is-touch .b1s__hint--touch { display: inline; }
+  .b1s.is-touch .b1s__hint--mouse { display: none; }
+
+  .b1s__controls { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.2rem; margin-top: .6rem; }
+  .b1s__explode { display: flex; align-items: center; gap: .5rem; flex: 1 1 18rem; }
+  .b1s__mats { display: flex; flex-wrap: wrap; gap: .5rem 1.1rem; margin: .9rem 0 .4rem; }
+  .b1s__mat { display: flex; align-items: center; gap: .5rem; background: none; border: 0; padding: .2rem .3rem .2rem .2rem; cursor: pointer; font: inherit; color: var(--muted); text-align: left; border-radius: 2rem; }
+  .b1s__sw { width: 2.4rem; height: 2.4rem; border-radius: 50%; background: center / cover; box-shadow: 0 0 0 1px var(--rule); transition: box-shadow .2s, transform .2s; flex: none; }
+  .b1s__sw--steel { background: radial-gradient(circle at 35% 30%, #eef0f2, #a3a8ad 45%, #6d7277); }
+  .b1s__mt { display: grid; font-size: .72rem; line-height: 1.25; }
+  .b1s__mt b { font-weight: 600; font-size: .78rem; color: var(--text); }
+  .b1s__mat:hover .b1s__sw { transform: scale(1.06); }
+  .b1s__mat[aria-pressed='true'] .b1s__sw { box-shadow: 0 0 0 2px var(--bg, #fff), 0 0 0 3.5px var(--accent); }
+  .b1s__mat[aria-pressed='true'] .b1s__mt b { color: var(--accent); }
+  .b1s__mat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .b1s__tag b { font-weight: 600; }
+  .b1s__range { flex: 1; min-width: 6rem; accent-color: var(--accent); }
+  .b1s__btn {
+    font: 500 .78rem var(--mono); letter-spacing: .03em; color: var(--muted);
+    background: none; border: 1px solid var(--rule, #d9d5cb); padding: .35rem .6rem; cursor: pointer; border-radius: 2px;
+  }
+  .b1s__btn[aria-pressed='true'] { color: var(--text); border-color: var(--text); }
+  .b1s__btn:hover { color: var(--accent); border-color: var(--accent); }
+  .b1s__btn:focus-visible, .b1s__range:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .b1s figcaption { margin-top: .6rem; font-size: .9rem; line-height: 1.45; }
+
+  @media (prefers-reduced-motion: reduce) { .b1s__tags { transition: none; } }
+</style>

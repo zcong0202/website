@@ -18,7 +18,34 @@ const { a, b, aLabel, bLabel, alt, caption } = Astro.props;
 <script>
   document.querySelectorAll<HTMLElement>('.cmp__stage').forEach((st) => {
     const r = st.querySelector<HTMLInputElement>('.cmp__range')!;
-    r.addEventListener('input', () => st.style.setProperty('--x', `${r.value}%`));
+    const set = (v: number) => { r.value = String(v); st.style.setProperty('--x', `${v}%`); };
+    // Intro sweep (user 2026-12-11): the first time the slider scrolls into view, the handle runs
+    // to the left edge, across to the right edge, then settles in the middle. Any touch, drag or key stops it.
+    let raf = 0, stopped = false;
+    const stop = () => { stopped = true; cancelAnimationFrame(raf); };
+    r.addEventListener('input', () => { stop(); set(+r.value); });
+    ['pointerdown', 'keydown', 'focus', 'wheel', 'touchstart'].forEach((ev) => r.addEventListener(ev, stop, { passive: true }));
+    // Plays even under prefers-reduced-motion: it is short, runs once and stops on any touch (the user asked for it;
+    // this machine's Windows setting reports reduced motion).
+    const keys: [number, number][] = [[0, 50], [700, 3], [2300, 97], [3300, 50]]; // [ms, %]
+    const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+    const play = () => {
+      const t0 = performance.now();
+      const tick = (now: number) => {
+        if (stopped) return;
+        const t = now - t0;
+        let k = 1; while (k < keys.length - 1 && t > keys[k][0]) k++;
+        const [ta, va] = keys[k - 1], [tb, vb] = keys[k];
+        const u = Math.min(1, Math.max(0, (t - ta) / (tb - ta)));
+        set(va + (vb - va) * ease(u));
+        if (t < keys[keys.length - 1][0]) raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    };
+    const io = new IntersectionObserver((es) => {
+      if (es.some((e) => e.isIntersecting)) { io.disconnect(); setTimeout(() => { if (!stopped) play(); }, 300); }
+    }, { threshold: 0.6 });
+    io.observe(st);
   });
 </script>
 

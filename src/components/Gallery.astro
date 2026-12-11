@@ -1,0 +1,71 @@
+---
+// Large photo gallery you can flip through (user 2026-12-11 "可以翻动的大图").
+// Swipe or scroll sideways (scroll-snap), ←/→ buttons, arrow keys when focused. Captions come from the book.
+// items: [{ src, alt, t (bold title), d (one line) }]
+const { items, label = 'Photos' } = Astro.props;
+---
+<div class="gal" role="region" aria-roledescription="carousel" aria-label={label}>
+  <div class="gal__track" tabindex="0">
+    {items.map((g, i) => (
+      <figure class="gal__slide" aria-label={`${i + 1} of ${items.length}`}>
+        <img src={g.src} alt={g.alt} loading="lazy" decoding="async" draggable="false" />
+        <figcaption><b>{g.t}</b> {g.d}</figcaption>
+      </figure>
+    ))}
+  </div>
+  <div class="gal__bar">
+    <button type="button" data-d="-1" aria-label="Previous photo">←</button>
+    <span class="gal__n" aria-live="polite">1 / {items.length}</span>
+    <button type="button" data-d="1" aria-label="Next photo">→</button>
+  </div>
+</div>
+
+<style>
+  .gal { margin: 0 0 2rem; }
+  .gal__track { display: flex; gap: 1.25rem; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; outline: none; cursor: grab; }
+  .gal__track::-webkit-scrollbar { display: none; }
+  .gal__track.drag { cursor: grabbing; scroll-snap-type: none; }
+  .gal__slide { flex: 0 0 auto; margin: 0; scroll-snap-align: center; max-width: 100%; }
+  .gal__slide img { display: block; height: min(72vh, 46rem); width: auto; max-width: min(100%, 92vw); object-fit: contain; user-select: none; }
+  .gal__slide figcaption { margin-top: 0.6rem; font-size: 0.9rem; color: var(--muted); }
+  .gal__slide figcaption b { color: var(--text); font-weight: 600; margin-right: 0.3rem; }
+  .gal__bar { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 0.8rem; }
+  .gal__bar button { all: unset; cursor: pointer; width: 2.4rem; height: 2.4rem; display: grid; place-items: center; border: 1px solid var(--rule); border-radius: 50%; color: var(--text); }
+  .gal__bar button:hover, .gal__bar button:focus-visible { border-color: var(--text); }
+  .gal__bar button:disabled { opacity: 0.3; cursor: default; }
+  .gal__n { font-size: 0.85rem; color: var(--muted); min-width: 3.5rem; text-align: center; font-variant-numeric: tabular-nums; }
+  @media (max-width: 760px) { .gal__slide img { height: auto; width: 88vw; max-height: 70vh; } }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.gal').forEach((gal) => {
+    const track = gal.querySelector<HTMLElement>('.gal__track')!;
+    const slides = [...gal.querySelectorAll<HTMLElement>('.gal__slide')];
+    const n = gal.querySelector<HTMLElement>('.gal__n')!;
+    const [prev, next] = [...gal.querySelectorAll<HTMLButtonElement>('.gal__bar button')];
+    const cur = () => {
+      const mid = track.scrollLeft + track.clientWidth / 2;
+      let best = 0, bd = Infinity;
+      slides.forEach((s, i) => { const d = Math.abs(s.offsetLeft - track.offsetLeft + s.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = i; } });
+      return best;
+    };
+    const go = (i: number) => {
+      const s = slides[Math.max(0, Math.min(slides.length - 1, i))];
+      track.scrollTo({ left: s.offsetLeft - track.offsetLeft - (track.clientWidth - s.offsetWidth) / 2, behavior: 'smooth' });
+    };
+    const update = () => {
+      const i = cur(); n.textContent = `${i + 1} / ${slides.length}`;
+      prev.disabled = track.scrollLeft < 4; next.disabled = track.scrollLeft > track.scrollWidth - track.clientWidth - 4;
+    };
+    prev.onclick = () => go(cur() - 1); next.onclick = () => go(cur() + 1);
+    track.addEventListener('scroll', () => requestAnimationFrame(update), { passive: true });
+    track.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') { e.preventDefault(); go(cur() + 1); } if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur() - 1); } });
+    // mouse drag to flip (touch already scrolls natively)
+    let x0 = 0, s0 = 0, down = false;
+    track.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') return; down = true; x0 = e.clientX; s0 = track.scrollLeft; track.classList.add('drag'); track.setPointerCapture(e.pointerId); });
+    track.addEventListener('pointermove', (e) => { if (down) track.scrollLeft = s0 - (e.clientX - x0); });
+    const up = () => { if (!down) return; down = false; track.classList.remove('drag'); go(cur()); };
+    track.addEventListener('pointerup', up); track.addEventListener('pointercancel', up);
+    update();
+  });
+</script>

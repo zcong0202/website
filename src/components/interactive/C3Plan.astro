@@ -1,0 +1,286 @@
+---
+// C3 Green Dream (SUSAS 2021): the entrance-hall plan from the portfolio book, animated.
+// Visitors (cut from the book plan) walk the hall, linger on the moss carpets and at the moss
+// island, sit on the cloud seats, then move on. Legend and note text are copied from the book.
+// Assets: public/projects/green-dream/plan/ (built by _notes/scripts/c3_plan_anim/, see README).
+// Usage: <C3Plan />  (no props needed). Self-contained; several instances per page are fine.
+// Reduced motion: the static plan (visitors at their book positions). Pauses when off-screen.
+interface Props { base?: string; }
+const { base = '/projects/green-dream/plan' } = Astro.props;
+
+const legend = [
+  { t: 'Columns', c: 'rgb(47,183,243)' },
+  { t: 'Service desk', c: 'rgb(249,161,183)' },
+  { t: 'Moss island', c: 'rgb(126,247,212)' },
+  { t: 'Cloud seats', c: 'rgb(250,207,190)' },
+  { t: 'Moss carpets', c: 'rgb(66,138,10)' },
+  { t: 'Hall floor', c: 'rgb(241,3,65)' },
+];
+---
+<figure class="c3p" data-c3plan data-base={base}>
+  <p class="c3p-title">Plan of the entrance hall</p>
+  <div class="c3p-scroll">
+    <div class="c3p-stage">
+      <img class="c3p-bg" src={`${base}/plan_bg.jpg`} width="2400" height="795" loading="lazy"
+           decoding="async" alt="Plan of the entrance hall" />
+      <canvas class="c3p-canvas" aria-hidden="true"></canvas>
+    </div>
+  </div>
+  <div class="c3p-foot">
+    <div class="c3p-legend">
+      <p class="c3p-lh">Colors by element</p>
+      <ul>
+        {legend.map((l) => <li><span class="c3p-sw" style={`background:${l.c}`}></span>{l.t}</li>)}
+      </ul>
+      <p class="c3p-lh">Figures: visitors</p>
+    </div>
+    <p class="c3p-note">
+      Entrance hall, Tianlin venue, 327.6 square meters<br />
+      Low ceiling, on every visitor’s route past the desk<br />
+      Once a flower, bird and fish market, until 2019
+    </p>
+  </div>
+</figure>
+
+<style>
+  .c3p { margin: 2rem 0; color: var(--text); }
+  .c3p-title { margin: 0 0 0.6rem; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .c3p-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .c3p-stage { position: relative; width: 100%; min-width: 520px; aspect-ratio: 2400 / 795; background: rgb(241,3,65); }
+  .c3p-bg, .c3p-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .c3p-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.6rem 2rem; margin-top: 0.7rem; }
+  .c3p-legend ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0.3rem 1.1rem; margin: 0.3rem 0 0.5rem; padding: 0; font-size: 0.78rem; color: var(--text); }
+  .c3p-lh { margin: 0; font-size: 0.78rem; color: var(--muted); }
+  .c3p-sw { display: inline-block; width: 0.7rem; height: 0.7rem; margin-right: 0.4rem; vertical-align: -0.08rem; border: 1px solid color-mix(in srgb, var(--text) 15%, transparent); }
+  .c3p-note { margin: 0; font-size: 0.78rem; line-height: 1.5; color: var(--muted); text-align: right; }
+  @media (max-width: 640px) {
+    .c3p-note { text-align: left; }
+  }
+</style>
+
+<script>
+  import data from '../../../public/projects/green-dream/plan/plan_data.json';
+
+  type Pt = { x: number; y: number };
+  type Fig = { sx: number; sy: number; w: number; h: number; fx: number; fy: number };
+  type Kind = 'moss' | 'island' | 'seat' | 'route';
+  interface Agent {
+    f: Fig; x: number; y: number; path: Pt[]; speed: number; wait: number; kind: Kind;
+    seat: number; face: number; phase: number; settle: number;
+  }
+
+  const D = data as {
+    w: number; h: number; cell: number; gw: number; gh: number; grid: string;
+    figs: Fig[]; pois: { moss: number[][]; seats: number[][]; island: number[][] };
+  };
+  const GW = D.gw, GH = D.gh, C = D.cell;
+  const walk = new Uint8Array(GW * GH);
+  for (let i = 0; i < walk.length; i++) walk[i] = D.grid.charCodeAt(i) === 49 ? 1 : 0;
+  const ok = (gx: number, gy: number) => gx >= 0 && gy >= 0 && gx < GW && gy < GH && walk[gy * GW + gx] === 1;
+  const cellOf = (p: Pt) => ({ gx: Math.floor(p.x / C), gy: Math.floor(p.y / C) });
+  const centre = (gx: number, gy: number): Pt => ({ x: (gx + 0.5) * C, y: (gy + 0.5) * C });
+  const P = (a: number[]): Pt => ({ x: a[0], y: a[1] });
+  const MOSS = D.pois.moss.map(P), SEATS = D.pois.seats.map(P), ISLAND = D.pois.island.map(P);
+  const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+  const pick = <T,>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
+
+  function nearestWalkable(p: Pt): { gx: number; gy: number } {
+    const s = cellOf(p);
+    if (ok(s.gx, s.gy)) return s;
+    for (let r = 1; r < 40; r++) {
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        if (ok(s.gx + dx, s.gy + dy)) return { gx: s.gx + dx, gy: s.gy + dy };
+      }
+    }
+    return s;
+  }
+
+  // A* on the walk grid (8-neighbour), then string-pull with line-of-sight checks.
+  function los(a: Pt, b: Pt) {
+    const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / (C * 0.5));
+    for (let i = 1; i < n; i++) {
+      const t = i / n, c = cellOf({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+      if (!ok(c.gx, c.gy)) return false;
+    }
+    return true;
+  }
+  function findPath(from: Pt, to: Pt): Pt[] {
+    const s = nearestWalkable(from), g = nearestWalkable(to);
+    const S = s.gy * GW + s.gx, G = g.gy * GW + g.gx;
+    const gs = new Float32Array(GW * GH).fill(Infinity);
+    const came = new Int32Array(GW * GH).fill(-1);
+    const closed = new Uint8Array(GW * GH);
+    const open: number[] = [S]; const fs = new Map<number, number>();
+    const hfn = (i: number) => Math.hypot((i % GW) - g.gx, Math.floor(i / GW) - g.gy);
+    gs[S] = 0; fs.set(S, hfn(S));
+    let guard = 0;
+    while (open.length && guard++ < 20000) {
+      let bi = 0;
+      for (let k = 1; k < open.length; k++) if (fs.get(open[k])! < fs.get(open[bi])!) bi = k;
+      const cur = open.splice(bi, 1)[0];
+      if (cur === G) break;
+      closed[cur] = 1;
+      const cx = cur % GW, cy = Math.floor(cur / GW);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const nx = cx + dx, ny = cy + dy;
+        if (!ok(nx, ny)) continue;
+        if (dx && dy && (!ok(cx + dx, cy) || !ok(cx, cy + dy))) continue;
+        const ni = ny * GW + nx;
+        if (closed[ni]) continue;
+        const ng = gs[cur] + (dx && dy ? 1.4142 : 1);
+        if (ng < gs[ni]) {
+          gs[ni] = ng; came[ni] = cur; fs.set(ni, ng + hfn(ni));
+          if (!open.includes(ni)) open.push(ni);
+        }
+      }
+    }
+    const cells: Pt[] = [];
+    let c = G;
+    if (came[G] === -1 && G !== S) return [to];
+    while (c !== -1 && c !== S) { cells.push(centre(c % GW, Math.floor(c / GW))); c = came[c]; }
+    cells.reverse();
+    const pts: Pt[] = [];
+    let anchor: Pt = from;
+    for (let i = 0; i < cells.length; i++) {
+      const nxt = cells[i + 1];
+      if (!nxt || !los(anchor, nxt)) { pts.push(cells[i]); anchor = cells[i]; }
+    }
+    pts.push(to);
+    return pts;
+  }
+
+  function nextGoal(a: Agent, seatTaken: Set<number>) {
+    if (a.seat >= 0) { seatTaken.delete(a.seat); a.seat = -1; }
+    const r = Math.random();
+    let goal: Pt; let kind: Kind;
+    const freeSeats = SEATS.map((_, i) => i).filter((i) => !seatTaken.has(i));
+    if (r < 0.4 && MOSS.length) {
+      // a moss carpet, preferably not too far, ahead in the walking direction
+      const cand = MOSS.filter((m) => Math.abs(m.x - a.x) < 900 && Math.sign(m.x - a.x) !== -a.face);
+      goal = { ...pick(cand.length ? cand : MOSS) }; goal.x += rnd(-18, 18); goal.y += rnd(-10, 10); kind = 'moss';
+    } else if (r < 0.55 && ISLAND.length) {
+      goal = { ...pick(ISLAND) }; kind = 'island';
+    } else if (r < 0.68 && freeSeats.length) {
+      const i = pick(freeSeats); seatTaken.add(i); a.seat = i;
+      goal = { x: SEATS[i].x, y: SEATS[i].y + 10 }; kind = 'seat';
+    } else {
+      // the route along the hall: somewhere well to the left or right, past the desk
+      const dir = Math.random() < 0.6 ? a.face : -a.face;
+      let gx = Math.floor(a.x / C + dir * rnd(40, 120));
+      if (gx < 2 || gx > GW - 3) gx = Math.floor(a.x / C - dir * rnd(40, 120));
+      gx = Math.max(2, Math.min(GW - 3, gx));
+      let gy = Math.floor(rnd(12, GH - 3)), tries = 0;
+      while (!ok(gx, gy) && tries++ < 60) gy = Math.floor(rnd(12, GH - 3));
+      goal = centre(gx, gy); kind = 'route';
+    }
+    a.path = findPath(a, goal);
+    a.kind = kind;
+  }
+  function lingerFor(k: Kind) {
+    return k === 'seat' ? rnd(6, 13) : k === 'island' ? rnd(4, 9) : k === 'moss' ? rnd(3, 7) : rnd(0.2, 1.5);
+  }
+  const nearMoss = (p: Pt) => MOSS.some((m) => Math.hypot(m.x - p.x, m.y - p.y) < 70) || ISLAND.some((m) => Math.hypot(m.x - p.x, m.y - p.y) < 60);
+
+  function init(root: HTMLElement) {
+    const base = root.dataset.base || '/projects/green-dream/plan';
+    const stage = root.querySelector('.c3p-stage') as HTMLElement;
+    const cv = root.querySelector('.c3p-canvas') as HTMLCanvasElement;
+    const ctx = cv.getContext('2d');
+    if (!ctx) return;
+    const sheet = new Image();
+    sheet.decoding = 'async';
+    sheet.src = `${base}/figures.png`;
+
+    const agents: Agent[] = D.figs.map((f) => ({
+      f, x: f.fx, y: f.fy, path: [], speed: rnd(45, 65), wait: rnd(0.8, 5), kind: 'route' as Kind,
+      seat: -1, face: Math.random() < 0.5 ? 1 : -1, phase: rnd(0, 6.28), settle: 0,
+    }));
+
+    const seatTaken = new Set<number>();
+    let k = 1, dpr = 1;
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = stage.clientWidth, h = stage.clientHeight;
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      k = cv.width / D.w;
+      draw();
+    }
+
+    function draw() {
+      if (!sheet.complete || !sheet.naturalWidth) return;
+      ctx!.setTransform(1, 0, 0, 1, 0, 0);
+      ctx!.clearRect(0, 0, cv.width, cv.height);
+      ctx!.imageSmoothingQuality = 'high';
+      const order = agents.slice().sort((a, b) => a.y - b.y);
+      for (const a of order) {
+        const f = a.f;
+        const moving = a.wait <= 0 && a.path.length > 0;
+        const bob = moving ? Math.abs(Math.sin(a.phase)) * 1.6 : 0;
+        const tilt = moving ? Math.sin(a.phase) * 0.035 : 0;
+        ctx!.setTransform(k, 0, 0, k, a.x * k, (a.y - bob) * k);
+        ctx!.rotate(tilt);
+        if (a.face < 0) ctx!.scale(-1, 1);
+        ctx!.drawImage(sheet, f.sx, f.sy, f.w, f.h, -f.w / 2, -f.h, f.w, f.h);
+      }
+      ctx!.setTransform(1, 0, 0, 1, 0, 0);
+    }
+
+    function step(dt: number) {
+      for (const a of agents) {
+        if (a.wait > 0) { a.wait -= dt; if (a.wait <= 0 && !a.path.length) nextGoal(a, seatTaken); continue; }
+        if (!a.path.length) { nextGoal(a, seatTaken); continue; }
+        const t = a.path[0];
+        const dx = t.x - a.x, dy = t.y - a.y, d = Math.hypot(dx, dy);
+        const slow = nearMoss(a) ? 0.45 : 1;
+        const v = a.speed * slow * dt;
+        if (Math.abs(dx) > 2) {
+          const want = dx > 0 ? 1 : -1;
+          if (want !== a.face) { a.settle += dt; if (a.settle > 0.25) { a.face = want; a.settle = 0; } } else a.settle = 0;
+        }
+        a.phase += dt * (6.5 * slow + 1.5);
+        if (d <= v) {
+          a.x = t.x; a.y = t.y; a.path.shift();
+          if (!a.path.length) a.wait = lingerFor(a.kind);
+        } else { a.x += (dx / d) * v; a.y += (dy / d) * v; }
+      }
+    }
+
+    // plays even under prefers-reduced-motion: the user asked for a moving plan and this machine reports reduced motion (2026-12-11)
+    const mq = { matches: false };
+    let visible = false, raf = 0, last = 0;
+    function loop(ts: number) {
+      const dt = Math.min(0.1, last ? (ts - last) / 1000 : 0);
+      last = ts;
+      step(dt); draw();
+      raf = requestAnimationFrame(loop);
+    }
+    function update() {
+      const run = visible && !mq.matches && !document.hidden;
+      if (run && !raf) { last = 0; raf = requestAnimationFrame(loop); }
+      if (!run && raf) { cancelAnimationFrame(raf); raf = 0; }
+      if (mq.matches) {
+        // static plan: every visitor back at the book position
+        for (const a of agents) { a.x = a.f.fx; a.y = a.f.fy; a.path = []; a.wait = rnd(0.8, 5); a.face = 1; }
+        seatTaken.clear(); for (const a of agents) a.seat = -1;
+        draw();
+      }
+    }
+    // keep the book's left-right orientation in the static frame
+    for (const a of agents) a.face = 1;
+
+    sheet.addEventListener('load', () => { resize(); });
+    new ResizeObserver(resize).observe(stage);
+    new IntersectionObserver((es) => { visible = es[0].isIntersecting; update(); }, { rootMargin: '80px' }).observe(stage);
+    document.addEventListener('visibilitychange', update);
+    mq.addEventListener?.('change', update);
+    resize();
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-c3plan]').forEach((el) => {
+    if (el.dataset.ready) return;
+    el.dataset.ready = '1';
+    init(el);
+  });
+</script>

@@ -3,10 +3,16 @@
 // light: the page background is light, so the white of the book page blends into it (multiply).
 // Click a figure to open it full screen: wheel or pinch to zoom, drag to pan, double-click to
 // zoom in or out, arrows for the next figure, Esc to close. The lightbox loads <name>@zoom.jpg.
-const { story, light = false } = Astro.props;
+const { story, light = false, paper } = Astro.props;
+// paper: on dark pages the story sits on a light band in the project's own colours (theme text as paper,
+// theme bg as ink), so the book's white page multiplies away there too (user 2026-12-11: figures must blend).
+const paperStyle = paper ? `--text:${paper.bg};--muted:color-mix(in srgb, ${paper.bg} 68%, ${paper.text});--rule:color-mix(in srgb, ${paper.bg} 22%, transparent);--accent:color-mix(in srgb, ${paper.accent} 55%, ${paper.bg});background:linear-gradient(${paper.text}, color-mix(in srgb, ${paper.text} 88%, ${paper.muted}));color:${paper.bg}` : undefined;
 const zoom = (src) => src.replace(/\.jpg$/, '@zoom.jpg');
+import Gallery from './Gallery.astro';
+// A fig may be a looping video ({ video, poster, alt, cap }); a step may carry a gallery ({ gallery: [...] })
+// or a fig { embed: true } marks where the page's interactive piece (slot "embed") goes (user 2026-12-11).
 ---
-<div class:list={['story', { 'story--light': light }]}>
+<div class:list={['story', { 'story--light': light || !!paper, 'story--paper': !!paper }]} style={paperStyle}>
   {story.steps.map((s, i) => (
     <section class="story__step">
       <h2 class="story__h"><span>{i + 1}</span> {s.h}</h2>
@@ -16,14 +22,26 @@ const zoom = (src) => src.replace(/\.jpg$/, '@zoom.jpg');
           {s.notes.map(([k, v]) => (<div><dt>{k}</dt><dd>{v}</dd></div>))}
         </dl>
       )}
-      {s.figs.map((g) => (
-        <figure class="story__fig">
-          <button type="button" class="story__zoom" data-zoom={zoom(g.src)} aria-label={`Enlarge: ${g.alt}`}>
-            <img src={g.src} alt={g.alt} loading="lazy" decoding="async" />
-            <span class="story__hint" aria-hidden="true">+</span>
-          </button>
-        </figure>
-      ))}
+      {s.figs.map((r) => {
+        // { row: [fig, fig], cols: '2fr 1fr' } puts figures side by side as in the book (user 2026-12-11)
+        const body = (r.row || [r]).map((g) => g.embed ? (
+          <div class="story__embed">{g.embed === 2 ? <slot name="embed2" /> : <slot name="embed" />}</div>
+        ) : g.video ? (
+          <figure class="story__fig story__vid">
+            <video src={g.video} poster={g.poster} muted loop playsinline autoplay preload="metadata" aria-label={g.alt}></video>
+            {g.cap && <figcaption>{g.cap}</figcaption>}
+          </figure>
+        ) : (
+          <figure class="story__fig">
+            <button type="button" class="story__zoom" data-zoom={zoom(g.src)} aria-label={`Enlarge: ${g.alt}`}>
+              <img src={g.src} alt={g.alt} loading="lazy" decoding="async" />
+              <span class="story__hint" aria-hidden="true">+</span>
+            </button>
+          </figure>
+        ));
+        return r.row ? <div class="story__row" style={`grid-template-columns:${r.cols || '1fr 1fr'}`}>{body}</div> : body;
+      })}
+      {s.gallery && <Gallery items={s.gallery} label={s.h} />}
       {s.explore && <slot />}
       {s.tail && <p class="story__lead">{s.tail}</p>}
     </section>
@@ -34,7 +52,7 @@ const zoom = (src) => src.replace(/\.jpg$/, '@zoom.jpg');
     {story.summary.quote && (
       <blockquote>{story.summary.quote[0]}<footer>— {story.summary.quote[1]}<cite>{story.summary.quote[2]}</cite></footer></blockquote>
     )}
-    {story.summary.paras.map((t) => <p>{t}</p>)}
+    <div class="story__sumtext">{story.summary.paras.map((t) => <p>{t}</p>)}</div>
   </section>
 </div>
 

@@ -154,11 +154,18 @@ const nav = [
         // keep the hover area at full-name width so folding to CZ does not end the hover
         const fix = () => { el.style.minWidth = ''; el.style.minWidth = el.getBoundingClientRect().width + 'px'; };
         document.fonts?.ready.then(fix); fix();
-        el.addEventListener('mouseenter', () => spin(() => el.classList.add('cz')));
-        el.addEventListener('focus', () => spin(() => el.classList.add('cz')));
-        const back = () => { el.classList.remove('cz'); spin(); };
-        el.addEventListener('mouseleave', back);
-        el.addEventListener('blur', back);
+        // Touch screens (user 2026-12-11 "手机上显示不出来是个乱码"): a tap fires mouseenter but never
+        // mouseleave, so the name stuck half-spun or folded. Phones keep the plain full name.
+        const touch = window.matchMedia('(hover: none)').matches;
+        const settle = () => { clear(); el.classList.remove('cz'); chars.forEach((s) => { s.textContent = real(s); s.classList.remove('spin'); }); };
+        window.addEventListener('pageshow', settle);   // back/forward cache can restore a mid-spin header
+        if (!touch) {
+          el.addEventListener('mouseenter', () => spin(() => el.classList.add('cz')));
+          el.addEventListener('focus', () => { if (el.matches(':focus-visible')) spin(() => el.classList.add('cz')); });
+          const back = () => { el.classList.remove('cz'); spin(); };
+          el.addEventListener('mouseleave', back);
+          el.addEventListener('blur', back);
+        }
       }
     </script>
   </body>

@@ -1,0 +1,200 @@
+---
+// A2 · three water-treatment prototypes (user 2026-12-11 "两个一排对一然后可以移动着看"):
+// the tall book figure becomes one prototype at a time, study model beside axonometric,
+// swiped or stepped C → D → E. Names, descriptions and caption copied from book p9.
+const base = '/projects/rethinking-fortification/protos/';
+const protos = [
+  // x, y: marker centre on master-plan.jpg in %, from the book PDF text positions (p9)
+  { k: 'C', id: 'c', x: 67.0, y: 22.9, h: 'Sediment pond', d: 'Designed to settle solid waste and heavy metals.' },
+  { k: 'D', id: 'd', x: 73.5, y: 35.8, h: 'Terrace wetland', d: 'Designed to add oxygen, settle more sediment and support habitat.' },
+  { k: 'E', id: 'e', x: 70.9, y: 74.0, h: 'Shallow water treatment channel', d: 'Designed to slow the flow at each bend, so wetland plants can help clean the water.' },
+];
+---
+<figure class="a2p" aria-roledescription="carousel" aria-label="Master plan and three water-treatment prototypes">
+  <div class="a2p__map">
+    <button type="button" class="a2p__mapimg story__zoom" data-zoom="/projects/rethinking-fortification/story/master-plan@zoom.jpg" aria-label="Enlarge: master plan">
+      <img src="/projects/rethinking-fortification/story/master-plan.jpg" alt="Master plan of Intramuros with program and prototype sites C–E" loading="lazy" />
+    </button>
+    {protos.map((p, i) => (
+      <button type="button" class="a2p__pin" data-i={i} style={`left:${p.x}%;top:${p.y}%`} aria-label={`Show prototype ${p.k}, ${p.h}`}><span>{p.k}</span></button>
+    ))}
+  </div>
+
+  <div class="a2p__bar">
+    <p class="a2p__label">2 Three water-treatment prototypes</p>
+    <div class="a2p__tabs" role="tablist">
+      {protos.map((p, i) => (
+        <button type="button" class="a2p__tab" role="tab" data-i={i} aria-selected={i === 0 ? 'true' : 'false'} aria-label={`${p.k}, ${p.h}`}>
+          <span class="a2p__k">{p.k}</span><span class="a2p__tn">{p.h}</span>
+        </button>
+      ))}
+    </div>
+    <div class="a2p__arrows">
+      <button type="button" class="a2p__arrow" data-step="-1" aria-label="Previous prototype">←</button>
+      <button type="button" class="a2p__arrow" data-step="1" aria-label="Next prototype">→</button>
+    </div>
+  </div>
+
+  <div class="a2p__track" tabindex="0">
+    {protos.map((p) => (
+      <section class="a2p__slide" aria-label={`${p.k}, ${p.h}`}>
+        <h3 class="a2p__h"><span class="a2p__k">{p.k}</span>{p.h}<small>{p.d}</small></h3>
+        <div class="a2p__pair">
+          <button type="button" class="a2p__img story__zoom" data-zoom={`${base}${p.id}_model@zoom.jpg`} aria-label={`Enlarge: ${p.h}, study model`}>
+            <img src={`${base}${p.id}_model.jpg`} alt={`${p.h}: study model`} loading="lazy" draggable="false" />
+            <span class="a2p__cap">Study model</span>
+          </button>
+          <button type="button" class="a2p__img story__zoom" data-zoom={`${base}${p.id}_axo@zoom.jpg`} aria-label={`Enlarge: ${p.h}, prototype axonometric`}>
+            <img src={`${base}${p.id}_axo.jpg`} alt={`${p.h}: prototype axonometric`} loading="lazy" draggable="false" />
+            <span class="a2p__cap">Prototype axonometric</span>
+          </button>
+        </div>
+      </section>
+    ))}
+  </div>
+  <div class="a2p__axis" aria-hidden="true">
+    <div class="a2p__rail"></div>
+    {protos.map((p, i) => (<button type="button" tabindex="-1" class="a2p__tick" data-i={i} style={`left:${i * 50}%`}><span>{p.k}</span></button>))}
+    <div class="a2p__knob"></div>
+  </div>
+  <figcaption class="a2p__fc">Study models (left) and prototype axonometrics (right)</figcaption>
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.a2p').forEach((fig) => {
+    const track = fig.querySelector<HTMLElement>('.a2p__track')!;
+    const slides = [...fig.querySelectorAll<HTMLElement>('.a2p__slide')];
+    const tabs = [...fig.querySelectorAll<HTMLButtonElement>('.a2p__tab')];
+    const arrows = [...fig.querySelectorAll<HTMLButtonElement>('.a2p__arrow')];
+    const pins = [...fig.querySelectorAll<HTMLButtonElement>('.a2p__pin')];
+    const ticks = [...fig.querySelectorAll<HTMLButtonElement>('.a2p__tick')];
+    const axis = fig.querySelector<HTMLElement>('.a2p__axis')!;
+    const knob = fig.querySelector<HTMLElement>('.a2p__knob')!;
+    const maxScroll = () => Math.max(1, track.scrollWidth - track.clientWidth);
+    // knob follows the scroll continuously, so dragging the slides moves it too
+    const follow = () => { knob.style.left = `${(track.scrollLeft / maxScroll()) * 100}%`; };
+    let cur = 0;
+    const mark = (i: number) => {
+      cur = i;
+      tabs.forEach((t, j) => t.setAttribute('aria-selected', String(j === i)));
+      pins.forEach((t, j) => t.classList.toggle('on', j === i));
+      ticks.forEach((t, j) => t.classList.toggle('on', j === i));
+      arrows[0].disabled = i === 0; arrows[1].disabled = i === slides.length - 1;
+    };
+    const go = (i: number) => {
+      i = Math.max(0, Math.min(slides.length - 1, i));
+      track.scrollTo({ left: slides[i].offsetLeft - track.offsetLeft, behavior: 'smooth' });
+      mark(i);
+    };
+    tabs.forEach((t, i) => t.addEventListener('click', () => go(i)));
+    pins.forEach((t, i) => t.addEventListener('click', () => go(i)));
+    ticks.forEach((t, i) => t.addEventListener('click', () => go(i)));
+    // drag along the axis to scrub between the prototypes
+    let scrub = false;
+    const scrubTo = (cx: number) => {
+      const r = axis.getBoundingClientRect();
+      const f = Math.max(0, Math.min(1, (cx - r.left) / r.width));
+      track.style.scrollSnapType = 'none'; track.style.scrollBehavior = 'auto';
+      track.scrollLeft = f * maxScroll();
+    };
+    axis.addEventListener('pointerdown', (e) => { scrub = true; axis.setPointerCapture(e.pointerId); axis.classList.add('is-drag'); scrubTo(e.clientX); });
+    axis.addEventListener('pointermove', (e) => { if (scrub) scrubTo(e.clientX); });
+    const endScrub = () => {
+      if (!scrub) return; scrub = false; axis.classList.remove('is-drag');
+      track.style.scrollSnapType = ''; track.style.scrollBehavior = '';
+      go(Math.round(track.scrollLeft / track.clientWidth));
+    };
+    axis.addEventListener('pointerup', endScrub); axis.addEventListener('pointercancel', endScrub);
+    arrows.forEach((a) => a.addEventListener('click', () => go(cur + Number(a.dataset.step))));
+    track.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1); }
+    });
+    // swiping (touch) or trackpad scrolling updates the tabs
+    let raf = 0;
+    track.addEventListener('scroll', () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => { follow(); mark(Math.round(track.scrollLeft / track.clientWidth)); });
+    }, { passive: true });
+    // mouse drag to move between prototypes; a short click still opens the enlargement
+    let x0 = 0, s0 = 0, down = false, moved = false;
+    track.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      down = true; moved = false; x0 = e.clientX; s0 = track.scrollLeft;
+      track.style.scrollSnapType = 'none';
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!down) return;
+      const dx = e.clientX - x0;
+      if (Math.abs(dx) > 6) { moved = true; track.classList.add('is-drag'); }
+      track.scrollLeft = s0 - dx;
+    });
+    window.addEventListener('pointerup', (e) => {
+      if (!down) return;
+      down = false; track.classList.remove('is-drag');
+      const dx = e.clientX - x0;
+      track.style.scrollSnapType = '';
+      go(moved ? cur + (dx < -60 ? 1 : dx > 60 ? -1 : 0) : cur);
+    });
+    track.addEventListener('click', (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+    mark(0); follow();
+    new ResizeObserver(follow).observe(track);
+  });
+</script>
+
+<style>
+  .a2p { margin: 0; }
+  .a2p__map { position: relative; margin-bottom: 2.5rem; }
+  .a2p__mapimg { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+  .a2p__mapimg img { display: block; width: 100%; height: auto; mix-blend-mode: multiply; }
+  /* clickable C–E markers over the plan's own circles */
+  .a2p__pin { position: absolute; width: 2.6%; min-width: 1.7rem; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; border: 0; padding: 0; background: transparent; cursor: pointer; z-index: 2; }
+  .a2p__pin span { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; color: transparent; font: 600 .75rem/1 var(--sans); }
+  .a2p__pin::before { content: ''; position: absolute; inset: -35%; border-radius: 50%; border: 2px solid #ff5a36; opacity: 0; transform: scale(.6); transition: opacity .3s, transform .3s; }
+  .a2p__pin:hover::before { opacity: .6; transform: scale(1); }
+  .a2p__pin.on::before { opacity: 1; transform: scale(1); animation: a2ppulse 1.8s ease-out infinite; }
+  .a2p__pin.on span { background: #ff5a36; color: #fff; }
+  @keyframes a2ppulse { 0% { box-shadow: 0 0 0 0 rgba(255,90,54,.55); } 100% { box-shadow: 0 0 0 14px rgba(255,90,54,0); } }
+  /* scrub axis under the slides: C — D — E, the knob tracks the scroll */
+  .a2p__axis { position: relative; height: 2.6rem; margin: 1.6rem 1rem 0; cursor: pointer; touch-action: none; }
+  .a2p__rail { position: absolute; left: 0; right: 0; top: .8rem; height: 2px; background: var(--rule); }
+  .a2p__tick { position: absolute; top: .8rem; transform: translate(-50%, -50%); width: .7rem; height: .7rem; border-radius: 50%; border: 0; padding: 0; background: var(--muted); cursor: pointer; }
+  .a2p__tick span { position: absolute; top: 1.1rem; left: 50%; transform: translateX(-50%); font: 500 .72rem var(--mono); color: var(--muted); }
+  .a2p__tick.on span { color: var(--text); }
+  .a2p__knob { position: absolute; top: .8rem; width: 1.15rem; height: 1.15rem; border-radius: 50%; background: #ff5a36; transform: translate(-50%, -50%); box-shadow: 0 0 0 4px rgba(255,90,54,.18); pointer-events: none; transition: box-shadow .2s; }
+  .a2p__axis:hover .a2p__knob, .a2p__axis.is-drag .a2p__knob { box-shadow: 0 0 0 7px rgba(255,90,54,.22); }
+  .a2p__bar { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.5rem; margin-bottom: 1.2rem; }
+  .a2p__label { margin: 0; background: #101010; color: #fff; font: 500 .78rem/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; padding: .45rem .6rem; }
+  .a2p__tabs { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; }
+  .a2p__tab { display: flex; align-items: center; gap: .45rem; background: none; border: 0; padding: .2rem 0; cursor: pointer; font: 500 .85rem var(--sans); color: var(--muted); }
+  .a2p__k { display: inline-grid; place-items: center; width: 1.45rem; height: 1.45rem; border-radius: 50%; background: #3f5a5e; color: #fff; font: 500 .72rem/1 var(--sans); flex: none; opacity: .55; transition: opacity .2s; }
+  .a2p__tab[aria-selected='true'] { color: var(--text); }
+  .a2p__tab[aria-selected='true'] .a2p__k, .a2p__h .a2p__k { opacity: 1; }
+  .a2p__tab:hover { color: var(--text); }
+  .a2p__arrows { margin-left: auto; display: flex; gap: .4rem; }
+  .a2p__arrow { width: 2.2rem; height: 2.2rem; border: 1px solid var(--rule); border-radius: 50%; background: none; color: var(--text); cursor: pointer; font: 1rem/1 var(--sans); }
+  .a2p__arrow:disabled { opacity: .3; cursor: default; }
+  .a2p__arrow:not(:disabled):hover { border-color: var(--text); }
+
+  .a2p__track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; cursor: grab; outline-offset: 4px; }
+  .a2p__track::-webkit-scrollbar { display: none; }
+  .a2p__track.is-drag { cursor: grabbing; }
+  .a2p__track.is-drag img { pointer-events: none; }
+  .a2p__slide { flex: 0 0 100%; scroll-snap-align: start; min-width: 0; }
+  .a2p__h { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .55rem; margin: 0 0 1rem; font: 600 1rem var(--sans); }
+  .a2p__h small { flex-basis: 100%; padding-left: 2rem; font: 400 .9rem/1.4 var(--sans); color: var(--muted); }
+  .a2p__pair { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: end; }
+  .a2p__img { position: relative; display: block; padding: 0; border: 0; background: none; cursor: zoom-in; }
+  .a2p__img img { display: block; width: 100%; height: auto; max-height: 70vh; object-fit: contain; mix-blend-mode: multiply; user-select: none; }
+  .a2p__cap { display: block; margin-top: .5rem; font: .72rem var(--mono); color: var(--muted); text-align: left; }
+  .a2p__fc { margin-top: 1rem; font: .72rem var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  @media (max-width: 760px) {
+    .a2p__tn { display: none; }
+    .a2p__pair { gap: .75rem; }
+    .a2p__h small { padding-left: 0; }
+    .a2p__pin { min-width: .9rem; }
+    .a2p__pin::before { inset: -20%; border-width: 1.5px; }
+    .a2p__pin.on span { font-size: .5rem; }
+    @keyframes a2ppulse { 0% { box-shadow: 0 0 0 0 rgba(255,90,54,.55); } 100% { box-shadow: 0 0 0 7px rgba(255,90,54,0); } }
+  }
+</style>

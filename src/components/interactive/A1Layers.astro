@@ -320,7 +320,8 @@ const labelRight = pct(W - anchors['1'][0], W);
     aspect-ratio: 4962 / 2793;
   }
   .a1l__lyr, .a1l__svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  .a1l__lyr { transition: opacity .35s ease; will-change: transform; }
+  /* pointer-events off: when shifted by the separation transform the layer images cover the header and the controls (user 2026-12-11 "所有按钮点不了") */
+  .a1l__lyr { transition: opacity .35s ease; will-change: transform; pointer-events: none; }
   .a1l__svg { overflow: visible; pointer-events: none; }
   .a1l__flow, .a1l__arrows, .a1l__guides { transition: opacity .35s ease; }
 

@@ -1,0 +1,99 @@
+---
+// B2 Galaxy Gate: the two cladding options on one full-width render (user 2026-12-11).
+// Click a material swatch and the whole bridge turns to that material; drag the divider to compare
+// the two side by side. Renders and swatches come from book p.19 (aluminum shifted 7 px to line up);
+// labels are the book's. Copper sits on the left of the divider, aluminum on the right.
+const B = '/projects/galaxy-gate/cladding';
+const mats = [
+  { k: 'copper', x: 100, t: 'Copper-tone perforated stainless steel', d: '50% open, warm against the trees; taken forward' },
+  { k: 'aluminum', x: 0, t: 'Anodized aluminum', d: 'The silver option on the same rings' },
+];
+---
+<figure class="b2c">
+  <div class="b2c__stage" style="--x:50%">
+    <img src={`${B}/aluminum.jpg`} alt="The bridge clad in anodized aluminum" loading="lazy" draggable="false" />
+    <img class="b2c__top" src={`${B}/copper.jpg`} alt="The bridge clad in copper-tone perforated stainless steel" loading="lazy" draggable="false" />
+    <input class="b2c__range" type="range" min="0" max="100" value="50" aria-label="Drag to compare copper-tone steel (left) and anodized aluminum (right)" />
+    <span class="b2c__tag b2c__tag--a" aria-hidden="true">Copper-tone steel</span>
+    <span class="b2c__tag b2c__tag--b" aria-hidden="true">Anodized aluminum</span>
+    <span class="b2c__bar" aria-hidden="true"></span>
+  </div>
+  <div class="b2c__mats" role="group" aria-label="Cladding material">
+    {mats.map((m) => (
+      <button type="button" class="b2c__mat" data-x={m.x} aria-pressed="false">
+        <img src={`${B}/${m.k}-swatch.png`} alt="" />
+        <span><b>{m.t}</b>{m.d}</span>
+      </button>
+    ))}
+  </div>
+</figure>
+
+<style>
+  .b2c { margin: 0 0 2.5rem; }
+  .b2c__stage { position: relative; aspect-ratio: 2480 / 1197; overflow: hidden; user-select: none; touch-action: pan-y; }
+  .b2c__stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  :global(.story--light) .b2c__stage img { mix-blend-mode: multiply; }
+  .b2c__top { clip-path: inset(0 calc(100% - var(--x)) 0 0); }
+  .b2c__stage.anim .b2c__top { transition: clip-path .7s cubic-bezier(.65,0,.35,1); }
+  .b2c__stage.anim .b2c__bar { transition: left .7s cubic-bezier(.65,0,.35,1), opacity .3s; }
+  /* divider, handle and corner tags match the site's shared Compare slider (user 2026-12-11 "跟其他页面统一") */
+  .b2c__bar { position: absolute; top: 0; bottom: 0; left: var(--x); width: 2px; margin-left: -1px; background: #ff5a36; pointer-events: none; }
+  .b2c__bar::after { content: '‹ ›'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font: 500 .8rem var(--mono); color: #fff; background: #ff5a36; padding: .35rem .5rem; white-space: nowrap; }
+  .b2c__tag { position: absolute; top: .8rem; font: 500 .72rem var(--mono); letter-spacing: .05em; text-transform: uppercase; color: #fff; background: rgba(0,0,0,.55); padding: .3rem .5rem; pointer-events: none; transition: opacity .3s; }
+  .b2c__tag--a { left: .8rem; }
+  .b2c__tag--b { right: .8rem; }
+  .b2c__stage.full .b2c__bar, .b2c__stage.full .b2c__tag { opacity: 0; }
+  .b2c__range { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+  .b2c__mats { display: flex; gap: 2.5rem; margin-top: 1rem; flex-wrap: wrap; }
+  .b2c__mat { all: unset; cursor: pointer; display: flex; align-items: center; gap: .9rem; max-width: 24rem; opacity: .6; transition: opacity .2s; }
+  .b2c__mat:hover, .b2c__mat:focus-visible, .b2c__mat[aria-pressed='true'] { opacity: 1; }
+  .b2c__mat:focus-visible { outline: 1px solid var(--text); outline-offset: 4px; }
+  .b2c__mat img { width: 4.2rem; height: 4.2rem; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px transparent; transition: box-shadow .2s; }
+  .b2c__mat[aria-pressed='true'] img { box-shadow: 0 0 0 2px var(--text); }
+  .b2c__mat span { font-size: .9rem; line-height: 1.4; color: var(--muted); }
+  .b2c__mat b { display: block; color: var(--text); font-weight: 600; }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.b2c').forEach((fig) => {
+    const st = fig.querySelector<HTMLElement>('.b2c__stage')!;
+    const r = fig.querySelector<HTMLInputElement>('.b2c__range')!;
+    const btns = [...fig.querySelectorAll<HTMLButtonElement>('.b2c__mat')];
+    const set = (v: number, anim: boolean) => {
+      st.classList.toggle('anim', anim);
+      st.classList.toggle('full', v <= 0 || v >= 100);
+      r.value = String(v); st.style.setProperty('--x', `${v}%`);
+      btns.forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.x! === v)));
+    };
+    // intro sweep, same as the shared Compare slider: left edge, right edge, back to the middle; any touch stops it
+    let raf = 0, stopped = false;
+    const stop = () => { stopped = true; cancelAnimationFrame(raf); };
+    r.addEventListener('input', () => { stop(); set(+r.value, false); });
+    ['pointerdown', 'keydown', 'focus', 'wheel', 'touchstart'].forEach((ev) => r.addEventListener(ev, stop, { passive: true }));
+    const keys: [number, number][] = [[0, 50], [700, 3], [2300, 97], [3300, 50]];
+    const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+    const play = () => {
+      const t0 = performance.now();
+      const tick = (now: number) => {
+        if (stopped) return;
+        const t = now - t0;
+        let k = 1; while (k < keys.length - 1 && t > keys[k][0]) k++;
+        const [ta, va] = keys[k - 1], [tb, vb] = keys[k];
+        const u = Math.min(1, Math.max(0, (t - ta) / (tb - ta)));
+        set(Math.round((va + (vb - va) * ease(u)) * 10) / 10, false);
+        if (t < keys[keys.length - 1][0]) raf = requestAnimationFrame(tick); else set(50, false);
+      };
+      raf = requestAnimationFrame(tick);
+    };
+    const io = new IntersectionObserver((es) => {
+      if (es.some((e) => e.isIntersecting)) { io.disconnect(); setTimeout(() => { if (!stopped) play(); }, 300); }
+    }, { threshold: 0.6 });
+    io.observe(st);
+    btns.forEach((b) => b.addEventListener('click', () => {
+      stop();
+      const v = +b.dataset.x!;
+      // clicking the material already showing returns to the split view
+      set(b.getAttribute('aria-pressed') === 'true' ? 50 : v, true);
+    }));
+  });
+</script>
