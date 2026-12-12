@@ -56,9 +56,12 @@ const views = [
         <Compare a={`${R}/a-photo.jpg`} b={`${R}/a-scan.jpg`} aLabel="Photo" bLabel="Scan" alt="View A, Katsura" />
         <p class="kr__cap"><b>A&nbsp; Photo | scan</b> Scan seen from about the same view</p>
       </div>
+      <!-- user 2026-12-11: the raw fisheye image is replaced by the same 360° photo as a drag-to-look viewer. Caption: DRAFT. -->
+      <!-- user 2026-12-12: the sphere sits beside the photo | scan pair, same height -->
+      <div class="kr__pano">
+      <Pano360 src={`${R}/pano-koshoin-4096.jpg`} title="The same 360° photo, wrapped back into a sphere" caption="Drag to stand where the camera stood: Old Shoin, Katsura, 2019; people blurred." />
+      </div>
     </div>
-    <!-- user 2026-12-11: the raw fisheye image is replaced by the same 360° photo as a drag-to-look viewer. Caption: DRAFT. -->
-    <Pano360 src={`${R}/pano-koshoin-4096.jpg`} title="The same 360° photo, wrapped back into a sphere" caption="Drag to stand where the camera stood: Old Shoin, Katsura, 2019; people blurred." />
     <p class="kr__note">Two lenses, one sphere: the camera has two fisheye lenses, back to back. Each records a circle; the two are stitched into the unwrapped photo.</p>
   </div>
 
@@ -101,6 +104,7 @@ const views = [
   .kr img { width: 100%; height: auto; display: block; }
   .kr figcaption, .kr__cap { margin: .55rem 0 0; font-size: .9rem; line-height: 1.45; color: var(--muted); }
   .kr figcaption b, .kr__cap b { color: var(--text); font-weight: 600; margin-right: .4em; }
+  .kr__pano :global(.pano__stage) { aspect-ratio: 575 / 431; }
   .kr__two { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); }
   @media (min-width: 760px) { .kr__two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
   .kr__four { display: grid; gap: .75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
