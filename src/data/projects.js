@@ -32,7 +32,7 @@ export const projects = [
   },
   {
     slug: 'dragon-scales', code: 'B1', title: 'Dragon Scales',
-    subtitle: ['The temple holds the dragon in story;', 'across the street, its back slowly breaks the water.'],
+    subtitle: ['Can one parametric cell give a temple’s dragon a body?', 'Across from Longhua Temple, a field of stone scales slowly breaks the water.'], // user 2026-12-14 chose option B ("Dragon scale b")
     info: { Year: '2020', Role: 'Lead designer, concept to schematic design', Type: 'Water feature, full-size mock-up', Place: 'Longhua, Xuhui, Shanghai, China (1,000 sq m)', Affiliation: 'THLA (Tianhua Landscape)', Client: 'Shanghai Vanke', Collaboration: 'Jie Xu, Liangliang Guo' },
     theme: { bg: '#eceeee', bg2: '#cfd5d6', text: '#1b2224', muted: '#5b6769', accent: '#3b6f78' },
   },
@@ -44,24 +44,24 @@ export const projects = [
   },
   {
     slug: 'cloud-nest', code: 'B3', title: 'Cloud Nest', film: 'cloud-nest',
-    subtitle: ['The countryside has scientifically grown into the city, and the city has artistically grown into the countryside.'],
+    subtitle: ['What if the city’s scaffolding went into the hills?', 'Leased scaffolding and green safety mesh became a festival pavilion, then went back into circulation.'], // user 2026-12-14 chose option A ("其他按照你推荐的")
     info: { Year: '2023', Role: 'Co-designer, concept to construction', Type: 'Temporary public installation', Place: 'Taoyuan Village, Tianfu, Chengdu, China', Affiliation: 'THLA (Tianhua Landscape)', Client: 'Tianfu New Area Administrative Committee', Collaboration: 'Zhiqiang Zeng' },
   },
   {
-    slug: 'breathing-light', code: 'C1', title: 'Breathing Light', film: 'breathing-light',
+    slug: 'breathing-light', code: 'C1', title: 'Breathing Light', film: 'breathing-light', theme: { bg: '#eaeef7', bg2: '#dfe4ef', text: '#0b1322', muted: '#56627c', accent: '#9a7410' } /* whole page in the light book colour (user 2026-12-14 "都用下面的浅色的") */,
     subtitle: ['What if interpersonal distance could be seen?', 'Proxemics, drawn in light that grows around each person who waits for the bus.'],
     info: { Year: '2018', Role: 'Lead designer, concept to fabrication', Type: 'Interactive light installation, prototype', Place: 'Cambridge, MA, USA', Affiliation: 'Harvard GSD', Faculty: 'Allen Sayegh', Collaboration: 'Mia Ming Guo, Jingmei Hu, Peilin Li, Yinan Liu' },
   },
   {
     slug: 'katsura', code: 'C2', title: 'Katsura Mystery', film: 'katsura',
-    subtitle: ['Can a 1960 photograph be walked into again?', 'The villa is captured in 3D, read against Ishimoto’s frames and put back on the page with augmented reality.'],
+    subtitle: ['Can a photograph published in 1960 be walked into again?', 'The villa is captured in 3D, read against Ishimoto’s frames and put back on the page with augmented reality.'],
     info: { Year: '2019', Role: 'Research assistant, data collection to analysis', Type: 'Research project (Digital Heritage)', Place: 'Katsura Imperial Villa, Kyoto, Japan', Affiliation: 'MIT Computation Design Lab', Faculty: 'Takehiko Nagakura', Collaboration: 'Mingya Hsu' },
     // 'Rebuilding the villa' section from portfolio C2 p2 (user 2026-12-11); the Koshoin point cloud was dropped.
     rebuild: true,
   },
   {
     slug: 'green-dream', code: 'C3', title: 'Green Dream', film: 'green-dream',
-    subtitle: ['A longed-for dream in a busy city:', 'a miniature landscape that reads Xuhui District as a wild field.'],
+    subtitle: ['A longed-for dream in a busy city.', 'Xuhui District, shrunk to a miniature wild field with a bed, floating stones and a ladder to the sky.'], // user 2026-12-14 "green dream一起改"
     info: { Year: '2021', Role: 'Co-designer, concept to construction', Type: 'Temporary public installation', Place: 'Qinzhou Road, Xuhui, Shanghai, China', Affiliation: 'THLA (Tianhua Landscape)', Client: 'Hongkong Land', Collaboration: 'Jieping Wang, Zhiqiang Zeng' },
   },
 ];

@@ -6,14 +6,14 @@
 const { story, light = false, paper } = Astro.props;
 // paper: on dark pages the story sits on a light band in the project's own colours (theme text as paper,
 // theme bg as ink), so the book's white page multiplies away there too (user 2026-12-11: figures must blend).
-const paperStyle = paper ? `--text:${paper.bg};--muted:color-mix(in srgb, ${paper.bg} 68%, ${paper.text});--rule:color-mix(in srgb, ${paper.bg} 22%, transparent);--accent:color-mix(in srgb, ${paper.accent} 55%, ${paper.bg});background:linear-gradient(${paper.text}, color-mix(in srgb, ${paper.text} 88%, ${paper.muted}));color:${paper.bg}` : undefined;
+const paperStyle = paper ? `--paper:${paper.text};--text:${paper.bg};--muted:color-mix(in srgb, ${paper.bg} 68%, ${paper.text});--rule:color-mix(in srgb, ${paper.bg} 22%, transparent);--accent:color-mix(in srgb, ${paper.accent} 55%, ${paper.bg});background:linear-gradient(${paper.text}, color-mix(in srgb, ${paper.text} 88%, ${paper.muted}));color:${paper.bg}` : undefined;
 const zoom = (src) => src.replace(/\.jpg$/, '@zoom.jpg');
 import Gallery from './Gallery.astro';
 // A fig may be a looping video ({ video, poster, alt, cap }); a step may carry a gallery ({ gallery: [...] })
 // or a fig { embed: true } marks where the page's interactive piece (slot "embed") goes (user 2026-12-11).
 ---
 <div class:list={['story', { 'story--light': light || !!paper, 'story--paper': !!paper }]} style={paperStyle}>
-  {story.steps.map((s, i) => (
+  {story.steps.map((s, i) => { let n = 0; return (
     <section class="story__step">
       <h2 class="story__h"><span>{i + 1}</span> {s.h}</h2>
       {s.lead?.map((t) => <p class="story__lead">{t}</p>)}
@@ -24,8 +24,11 @@ import Gallery from './Gallery.astro';
       )}
       {s.figs.map((r) => {
         // { row: [fig, fig], cols: '2fr 1fr' } puts figures side by side as in the book (user 2026-12-11)
-        const body = (r.row || [r]).map((g) => g.embed ? (
-          <div class="story__embed">{g.embed === 2 ? <slot name="embed2" /> : <slot name="embed" />}</div>
+        // { h3, p }: a numbered process sub-step <step>.<n> with one sentence; headings carry the design idea,
+        // drawing types go in g.cap under the figure (user 2026-12-14 "masterplan这种其实应该属于变成图注 section标题和子标题是让人理解设计概念和流程的")
+        if (r.h3) return (<div class="story__sub"><h3 class="story__h3"><span>{i + 1}.{++n}</span> {r.h3}</h3>{r.p && <p>{r.p}</p>}</div>);
+        const body = (r.row || [r]).map((g) => { const el = g.embed ? (
+          <div class="story__embed">{g.embed === 2 ? <slot name="embed2" /> : <slot name="embed" />}{g.cap && <p class="story__cap">{g.cap}</p>}</div>
         ) : g.video ? (
           <figure class="story__fig story__vid">
             <video data-src={g.video} poster={g.poster} muted loop playsinline preload="none" aria-label={g.alt}></video>
@@ -37,15 +40,16 @@ import Gallery from './Gallery.astro';
               <img src={g.src} alt={g.alt} loading="lazy" decoding="async" />
               <span class="story__hint" aria-hidden="true">+</span>
             </button>
+            {g.cap && <figcaption class="story__cap">{g.cap}</figcaption>}
           </figure>
-        ));
+        ); return el; });
         return r.row ? <div class="story__row" style={`grid-template-columns:${r.cols || '1fr 1fr'}`}>{body}</div> : body;
       })}
       {s.gallery && <Gallery items={s.gallery} label={s.h} />}
       {s.explore && <slot />}
       {s.tail && <p class="story__lead">{s.tail}</p>}
     </section>
-  ))}
+  ); })}
   <section class="story__summary">
     <p class="story__kicker">Project summary</p>
     {story.summary.h && <h2>{story.summary.h}</h2>}

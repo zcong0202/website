@@ -6,12 +6,14 @@ import A1Layers from '../../components/interactive/A1Layers.astro';
 import A1Explore from '../../components/interactive/A1Explore.astro';
 import A2Wall from '../../components/interactive/A2Wall.astro';
 import C1Light from '../../components/interactive/C1Light.astro';
+import C1Station from '../../components/interactive/C1Station.astro';
 import B3Nest from '../../components/interactive/B3Nest.astro';
 import B2Cladding from '../../components/interactive/B2Cladding.astro';
 import B3Build from '../../components/interactive/B3Build.astro';
 import C3Plan from '../../components/interactive/C3Plan.astro';
 import A2Layers from '../../components/interactive/A2Layers.astro';
 import A2Protos from '../../components/interactive/A2Protos.astro';
+
 import B1Scales from '../../components/interactive/B1Scales.astro';
 import { stories } from '../../data/stories.js';
 import { projects, sections } from '../../data/projects.js';
@@ -36,7 +38,7 @@ const light = theme ? lum(theme.bg) > 0.6 : false;
 const cvLink = { 'panda-window': ['Professional practice, TIANHUA Architecture Planning & Engineering Ltd.', 'tianhua'] /* user 2026-12-10 */, 'porous-city': ['Research Assistant, UIUC Depave Chicago Initiative, 2016', 'depave'], katsura: ['Research Assistant, MIT Computation Design Lab, 2019', 'mit-cdl'], 'rethinking-fortification': ['Master in Landscape Architecture (MLA II), Harvard GSD, 2019', 'harvard-gsd'], 'breathing-light': ['Master in Landscape Architecture (MLA II), Harvard GSD, 2019', 'harvard-gsd'], 'dragon-scales': ['Professional practice, TIANHUA Architecture Planning & Engineering Ltd.', 'tianhua'], 'galaxy-gate': ['Professional practice, TIANHUA Architecture Planning & Engineering Ltd.', 'tianhua'], 'cloud-nest': ['Professional practice, TIANHUA Architecture Planning & Engineering Ltd.', 'tianhua'], 'green-dream': ['Professional practice, TIANHUA Architecture Planning & Engineering Ltd.', 'tianhua'] }[p.slug]; // Tianhua projects -> practice entry (user 2026-12-11) // A2 -> Harvard education (user 2026-12-11)
 ---
 <Base title={p.title} wide theme={theme}>
-  <article class="proj">
+  <article class="proj proj--ts">   {/* proj--ts: one type and spacing system on every project page (A2 trial, then user 2026-12-14 "Yes, roll out") */}
     <!-- Opening: the film (click to play) or the opener image. The title sits on top
          until the film plays; the opening fades and blurs as the page scrolls. -->
     {p.slug === 'porous-city' ? (
@@ -65,11 +67,16 @@ const cvLink = { 'panda-window': ['Professional practice, TIANHUA Architecture P
       {p.subtitle[1] && <p class="sub">{p.subtitle[1]}</p>}
     </section>
 
+    {/* C1: the 3D station and the LED strip under it, as the page's core piece right under the statement (user 2026-12-14 "变成一个核心展示区而不是放在最下面") */}
+    {p.slug === 'breathing-light' && <section class="c1show"><C1Station /><C1Light align /></section>}
     {/* A2: the draggable existing / proposed section first, right under the statement (user 2026-12-11 "可以拉动的那个section放在最开头") */}
+    {/* Interactive pieces sit in the core position right under the statement, not inside or after the story (user 2026-12-14: "所有有交互页面的项目…交互都不应该放在最后面而是应该放在核心展示位"). Story steps renumber themselves. Galaxy Gate and Cloud Nest keep their pieces at the end of its story: its opening is already a video (user 2026-12-14 "这个回到之前的版式这个放最后开头有视频了"). */}
     {p.slug === 'rethinking-fortification' && <section class="interactive interactive--lead"><A2Wall /></section>}
+    {p.slug === 'porous-city' && <section class="interactive interactive--lead"><A1Explore /></section>}
+    {p.slug === 'dragon-scales' && <section class="interactive interactive--lead"><B1Scales /></section>}
+    {p.slug === 'green-dream' && <section class="interactive interactive--lead"><C3Plan /></section>}
     {p.rebuild && <KatsuraRebuild />}
-    {stories[p.slug] && <ProjectStory story={stories[p.slug]} light={light} paper={!light && theme ? theme : undefined}>{p.slug === 'porous-city' && <A1Explore />}{p.slug === 'cloud-nest' && <B3Nest slot="embed" />}{p.slug === 'cloud-nest' && <B3Build slot="embed2" />}{p.slug === 'galaxy-gate' && <B2Cladding slot="embed" />}{p.slug === 'green-dream' && <C3Plan slot="embed" />}{p.slug === 'rethinking-fortification' && <A2Layers slot="embed" />}{p.slug === 'rethinking-fortification' && <A2Protos slot="embed2" />}{p.slug === 'dragon-scales' && <B1Scales slot="embed" />}</ProjectStory>}
-    {p.slug === 'breathing-light' && <section class="interactive"><C1Light /></section>}
+    {stories[p.slug] && <ProjectStory story={stories[p.slug]} light={light} paper={!light && theme ? theme : undefined}>{p.slug === 'galaxy-gate' && <B2Cladding slot="embed" />}{p.slug === 'rethinking-fortification' && <A2Layers slot="embed" />}{p.slug === 'rethinking-fortification' && <A2Protos slot="embed2" />}{p.slug === 'cloud-nest' && <B3Nest slot="embed" />}{p.slug === 'cloud-nest' && <B3Build slot="embed2" />}</ProjectStory>}
 
 
     <section class="closing">

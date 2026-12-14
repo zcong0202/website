@@ -1,0 +1,380 @@
+---
+// C1 Breathing Light: the bus station at night in 3D, lit by the same simulation as the LED strip
+// (C1Light). Geometry is rebuilt for the web from the project's own drawings (book figure
+// "Installation" and the night elevations): eave 2.5 m, roof peak 3.3 m, seat 0.55 m; LED strip
+// under the front fascia of the roof channel and under the front rail of the seat. The plan size
+// (4.8 × 1.6 m) and the 3.0 m bench are read off the drawings, not given as numbers in the book.
+// Two circuits as built (book: "two identical circuits, roof and seat"): the roof strip answers the
+// two standing-height sensors (front-left post, right side glass), the seat strip the two seat
+// sensors; four people, one per sensor (user 2026-12-14: "要做两套思路四个人", figures less fake).
+// Usage: put <C1Station /> and <C1Light /> inside one parent element. C1Light dispatches
+// "c1:state" (bubbles) after every render; this component listens on its parent, and a click on
+// the bench in 3D presses C1Light's seat buttons. three.js loads only when the figure nears the
+// viewport. DRAFT 2026-12-14 (user: "做个3d的灯光效果 … 在公交站的3d模型下面对齐 … 核心展示区").
+---
+<figure class="c1s" data-c1station>
+  <div class="c1s__stage">
+    <canvas class="c1s__canvas" role="img" aria-label="The bus station at night, 3D model. LED strips under the roof and under the seat light up as people sit. Drag to turn; click a half of the bench to sit, or beside the post or the side glass to stand there."></canvas>
+    <p class="c1s__status" aria-live="polite">3D model</p>
+    <p class="c1s__hint" hidden>Drag to turn · click the seat, the post or the glass</p>
+    <button type="button" class="c1s__front" hidden>Front view</button>
+    <noscript><img class="c1s__fallback" src="/projects/breathing-light/story/light-responds.jpg" alt="LED strip states and three night renderings of the bus station." /></noscript>
+  </div>
+</figure>
+
+<style>
+  .c1s { margin: 0; }
+  .c1s__stage { position: relative; height: clamp(300px, 46vw, 640px); }
+  .c1s__canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
+  .c1s__canvas.is-seat { cursor: pointer; }
+  .c1s__canvas:active { cursor: grabbing; }
+  .c1s__status { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font: .78rem/1.4 var(--mono, monospace); letter-spacing: .04em; color: var(--muted); pointer-events: none; }
+  .c1s__status.done { display: none; }
+  .c1s__hint { position: absolute; left: 0; top: .2rem; margin: 0; font-size: .75rem; letter-spacing: .04em; color: var(--muted); pointer-events: none; }
+  .c1s__front { position: absolute; right: 0; top: 0; font: inherit; font-size: .75rem; color: var(--text); background: transparent; border: 1px solid var(--rule); border-radius: 3px; padding: .25rem .55rem; cursor: pointer; }
+  .c1s__front:hover { border-color: var(--muted); }
+  .c1s__fallback { width: 100%; height: auto; }
+</style>
+
+<script>
+  type RGB = [number, number, number];
+  interface Circ { px: RGB[]; f1: number; f2: number }
+  interface State { roof: Circ; seat: Circ }
+
+  const N = 75;
+  const L = 4.8, D = 1.6, EAVE = 2.5, PEAK = 3.3, SEAT = 0.55;   // m
+  const BENCH = 3.0, BENCH_Z = -0.2;                               // bench length and centre line
+  const ROOF_LED = { x0: -2.25, x1: 2.25, y: EAVE - 0.13, z: D / 2 - 0.06 };
+  const SEAT_LED = { x0: -BENCH / 2 + 0.05, x1: BENCH / 2 - 0.05, y: SEAT - 0.1, z: BENCH_Z + 0.24 };
+  const OFF: RGB = [0, 0, 0];
+  const STAND = [{ x: -1.75, z: 0.42, ry: 0.35 }, { x: 1.85, z: -0.05, ry: -1.1 }];   // where the two standing people wait
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const start = async (fig: HTMLElement) => {
+    const host = fig.parentElement!;
+    const canvas = fig.querySelector<HTMLCanvasElement>('.c1s__canvas')!;
+    const status = fig.querySelector<HTMLElement>('.c1s__status')!;
+    const hint = fig.querySelector<HTMLElement>('.c1s__hint')!;
+    const frontBtn = fig.querySelector<HTMLButtonElement>('.c1s__front')!;
+    status.textContent = 'Loading 3D model…';
+
+    let THREE: typeof import('three');
+    let OrbitControls: typeof import('three/examples/jsm/controls/OrbitControls.js').OrbitControls;
+    let GLTFLoader: typeof import('three/examples/jsm/loaders/GLTFLoader.js').GLTFLoader;
+    try {
+      const [T, oc, mcm] = await Promise.all([import('three'), import('three/examples/jsm/controls/OrbitControls.js'), import('three/examples/jsm/loaders/GLTFLoader.js')]);
+      THREE = T; OrbitControls = oc.OrbitControls; GLTFLoader = mcm.GLTFLoader;
+    } catch (err) { status.textContent = 'The 3D model could not be loaded.'; console.error(err); return; }
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setClearColor(0x000000, 0);
+    const scene = new THREE.Scene();
+    const ink = getComputedStyle(fig).getPropertyValue('--muted').trim() || '#a1abc2';
+    // light page (user 2026-12-14 "都用下面的浅色的"): a white model in daylight, light shown as coloured pools
+    const LIGHT = new THREE.Color(getComputedStyle(fig).getPropertyValue('--bg').trim() || '#0b1322').getHSL({ h: 0, s: 0, l: 0 }).l > 0.6;
+    if (LIGHT) {
+      scene.add(new THREE.HemisphereLight(0xffffff, 0xb4bccb, 1.7));
+      // a low sun so the people throw soft shadows on the ground (user 2026-12-14 reference: low-poly clay figures)
+      renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(-3.5, 5.5, 4.5); sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 4; sun.shadow.bias = -0.0008;
+      Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -3, near: 1, far: 16 }); sun.shadow.camera.updateProjectionMatrix();
+      scene.add(sun);
+      const catcher = new THREE.Mesh(new THREE.PlaneGeometry(11, 6), new THREE.ShadowMaterial({ opacity: 0.26, depthWrite: false }));
+      catcher.rotation.x = -Math.PI / 2; catcher.position.set(0, 0.006, 0.4); catcher.receiveShadow = true; catcher.renderOrder = 2; scene.add(catcher);   // drew over the light pools and hid them
+    }
+    else scene.add(new THREE.HemisphereLight(0x8090b8, 0x0b1322, 0.55));
+
+    // ---------- structure (drawing look: dark fill, light edges) ----------
+    const lineMat = new THREE.LineBasicMaterial({ color: new THREE.Color(ink), transparent: true, opacity: 0.55 });
+    const fillMat = new THREE.MeshLambertMaterial({ color: LIGHT ? 0xdde1e8 : 0x1a2236 });
+    const glassMat = new THREE.MeshBasicMaterial({ color: 0x9fb3d1, transparent: true, opacity: LIGHT ? 0.16 : 0.06, depthWrite: false, side: THREE.DoubleSide });
+    const box = (w: number, h: number, d: number, x: number, y: number, z: number, mat: import('three').Material = fillMat, edges = true) => {
+      const g = new THREE.BoxGeometry(w, h, d);
+      const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); scene.add(m);
+      if (edges) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(g), lineMat); e.position.copy(m.position); scene.add(e); }
+      return m;
+    };
+    const px = L / 2 - 0.1, pz = D / 2 - 0.1;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      box(0.08, EAVE - 0.15, 0.08, sx * px, (EAVE - 0.15) / 2, sz * pz);
+      box(0.2, 0.14, 0.2, sx * px, 0.07, sz * pz);                       // footing
+    }
+    // roof channel (fascia ring) and hipped roof
+    box(L, 0.15, 0.1, 0, EAVE - 0.075, D / 2);
+    box(L, 0.15, 0.1, 0, EAVE - 0.075, -D / 2);
+    box(0.1, 0.15, D, -L / 2, EAVE - 0.075, 0);
+    box(0.1, 0.15, D, L / 2, EAVE - 0.075, 0);
+    {
+      const r = 0.02, hx = L / 2 + r, hz = D / 2 + r, ridge = (L - D) / 2;
+      const v = new Float32Array([
+        -hx, EAVE, hz, hx, EAVE, hz, ridge, PEAK, 0, -hx, EAVE, hz, ridge, PEAK, 0, -ridge, PEAK, 0,        // front
+        hx, EAVE, -hz, -hx, EAVE, -hz, -ridge, PEAK, 0, hx, EAVE, -hz, -ridge, PEAK, 0, ridge, PEAK, 0,     // back
+        -hx, EAVE, -hz, -hx, EAVE, hz, -ridge, PEAK, 0, hx, EAVE, hz, hx, EAVE, -hz, ridge, PEAK, 0,        // hips
+      ]);
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(v, 3)); g.computeVertexNormals();
+      scene.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: LIGHT ? 0xf3f5f9 : 0x141b2c, side: THREE.DoubleSide })));
+      scene.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 1), lineMat));
+    }
+    // glass: back wall and right side; advertising panel on the right
+    box(L - 0.2, EAVE - 0.4, 0.01, 0, (EAVE - 0.4) / 2 + 0.2, -pz, glassMat);
+    box(0.01, EAVE - 0.4, D - 0.2, px, (EAVE - 0.4) / 2 + 0.2, 0, glassMat);
+    box(0.9, 1.3, 0.06, 1.35, 1.45, -pz + 0.05);
+    // bench: three slats on a steel rail
+    const benchHit: import('three').Mesh[] = [];
+    for (let k = 0; k < 3; k++) box(BENCH, 0.05, 0.14, 0, SEAT - 0.025, BENCH_Z - 0.16 + k * 0.16);
+    box(BENCH, 0.06, 0.05, 0, SEAT - 0.08, BENCH_Z + 0.2);
+    for (const sx of [-1, 1]) box(0.2, SEAT - 0.08, 0.3, sx * (BENCH / 2 - 0.3), (SEAT - 0.08) / 2, BENCH_Z);
+    const zone = (sensor: string, w: number, h: number, d: number, x: number, y: number, z: number) => {   // invisible click targets
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ visible: false }));
+      m.position.set(x, y, z); m.userData.sensor = sensor; scene.add(m); benchHit.push(m);
+    };
+    zone('seat:0', BENCH / 2, 0.9, 0.8, -BENCH / 4, SEAT + 0.3, BENCH_Z);
+    zone('seat:1', BENCH / 2, 0.9, 0.8, BENCH / 4, SEAT + 0.3, BENCH_Z);
+    zone('roof:0', 0.7, 1.9, 0.8, STAND[0].x, 0.95, STAND[0].z);
+    zone('roof:1', 0.7, 1.9, 0.8, STAND[1].x, 0.95, STAND[1].z);
+    // the four photoresistors (book: two at standing height on the front-left post and the right
+    // side glass, two in the seat); they glow when covered
+    const sensorMark = (x: number, y: number, z: number) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.03), new THREE.MeshBasicMaterial({ color: 0x5a2a24 }));
+      m.position.set(x, y, z); scene.add(m); return m;
+    };
+    const marks = [sensorMark(-px + 0.05, 1.3, pz + 0.05), sensorMark(px - 0.02, 1.3, -0.15), sensorMark(-BENCH / 4, SEAT + 0.005, BENCH_Z + 0.08), sensorMark(BENCH / 4, SEAT + 0.005, BENCH_Z + 0.08)];
+    // ground slab
+    // ground: the page's own night colour, fading out at the edges so the model sits on the page
+    {
+      const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d')!;
+      const gr = x.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, '#fff'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = gr; x.fillRect(0, 0, 256, 256);
+      const bg = getComputedStyle(fig).getPropertyValue('--bg').trim() || '#0b1322';
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(11, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(bg).multiplyScalar(LIGHT ? 0.93 : 0.82), alphaMap: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+      ground.rotation.x = -Math.PI / 2; ground.position.z = 0.5; ground.renderOrder = -1; scene.add(ground);
+    }
+    { const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(L + 0.6, 0.001, D + 1.6)), lineMat); e.position.set(0, 0.002, 0.4); scene.add(e); }
+
+    // ---------- people: four figures, one per sensor, fading in when it is covered ----------
+    // Low-poly figures posed in Blender from a downloaded low-poly male (tools/people/pose_people.py):
+    // a man and a woman waiting, a man and a woman sitting (user 2026-12-14: "一个坐着的男的一个女的站着的男的女的",
+    // "你在这个基础上改可以吗"). GLBs in metres, feet at y=0, origin under the pelvis, facing +z.
+    // Seat contact from the build log: man_sit 0.51 m, woman_sit 0.46 m; lifted onto the slats at SEAT.
+    const loader = new GLTFLoader();
+    const PEOPLE_URL = '/projects/breathing-light/people/';
+    const person = (file: string, x: number, y: number, z: number, ry: number) => {
+      const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; g.visible = false; scene.add(g);
+      const f = { g, mats: [] as import('three').Material[], a: 0 };
+      loader.load(PEOPLE_URL + file + '.glb', (gl) => {
+        gl.scene.traverse((o) => {
+          const m = o as import('three').Mesh;
+          if (!m.isMesh) return;
+          m.material = new THREE.MeshLambertMaterial({ color: 0xe0c1a2, transparent: true, opacity: f.a, flatShading: true });   // warm beige
+          m.castShadow = true; f.mats.push(m.material as import('three').Material);
+        });
+        g.add(gl.scene); kick();
+      });
+      return f;
+    };
+    const people = [
+      person('man_stand', STAND[0].x, 0, STAND[0].z, STAND[0].ry),              // roof sensor A0: by the post
+      person('woman_stand', STAND[1].x, 0, STAND[1].z, STAND[1].ry),            // roof sensor A1: by the side glass
+      person('man_sit', -0.8, SEAT - 0.51, BENCH_Z - 0.02, 0.08),               // seat sensor A0
+      person('woman_sit', 0.85, SEAT - 0.46, BENCH_Z - 0.02, -0.12),            // seat sensor A1
+    ];
+
+    // ---------- LED strips: instanced dots + a diffuser glow + light on the ground ----------
+    const ledGeo = new THREE.BoxGeometry(0.035, 0.02, 0.03);
+    const strip = (cfg: typeof ROOF_LED) => {
+      const mesh = new THREE.InstancedMesh(ledGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }), N);
+      const m4 = new THREE.Matrix4();
+      for (let i = 0; i < N; i++) { m4.makeTranslation(cfg.x0 + (cfg.x1 - cfg.x0) * i / (N - 1), cfg.y, cfg.z); mesh.setMatrixAt(i, m4); mesh.setColorAt(i, new THREE.Color(LIGHT ? 0xb7bfcc : 0x1c2230)); }
+      scene.add(mesh); return mesh;
+    };
+    const roofStrip = strip(ROOF_LED), seatStrip = strip(SEAT_LED);
+
+    const canvasTex = (w: number, h: number) => {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return { c, x: c.getContext('2d')!, t };
+    };
+    const additive = (t: import('three').Texture, opacity = 1) => new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity, blending: LIGHT ? THREE.NormalBlending : THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    // light on the ground: x in [-4.5, 4.5], z in [-1.9, 3.1]
+    const GX = 9, GZ = 5, G0Z = -1.9;
+    const gtex = canvasTex(512, 284);
+    const gplane = new THREE.Mesh(new THREE.PlaneGeometry(GX, GZ), additive(gtex.t));
+    gplane.rotation.x = -Math.PI / 2; gplane.position.set(0, 0.004, G0Z + GZ / 2); scene.add(gplane); gplane.renderOrder = 1;   // under the shadow catcher, which no longer writes depth
+    // beams under the roof (a vertical sheet across the station's middle)
+    const btex = canvasTex(256, 128);
+    const bplane = new THREE.Mesh(new THREE.PlaneGeometry(ROOF_LED.x1 - ROOF_LED.x0 + 0.6, EAVE - 0.15), additive(btex.t, 0.7));
+    bplane.position.set(0, (EAVE - 0.15) / 2, 0.15); scene.add(bplane);
+    // acrylic diffusers: a thin glowing band under each strip
+    const diffuser = (cfg: typeof ROOF_LED, w: number, h: number, tilt: number) => {
+      const tx = canvasTex(N, 1);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(cfg.x1 - cfg.x0 + 0.06, h), additive(tx.t));
+      m.position.set(0, cfg.y - h / 2 + 0.01, cfg.z + w); m.rotation.x = tilt; scene.add(m);
+      return tx;
+    };
+    const roofDiff = diffuser(ROOF_LED, 0.03, 0.09, 0), seatDiff = diffuser(SEAT_LED, 0.01, 0.09, 0);
+    // a few coloured point lights so posts, bench and people pick up the colour
+    const tints = [-1.6, 0, 1.6].map((x) => { const l = new THREE.PointLight(0xffffff, 0, 4.5, 1.6); l.position.set(x, EAVE - 0.3, 0.3); scene.add(l); return l; });
+    const seatTint = [-0.8, 0.8].map((x) => { const l = new THREE.PointLight(0xffffff, 0, 1.6, 1.8); l.position.set(x, SEAT - 0.2, BENCH_Z + 0.35); scene.add(l); return l; });
+
+    // ---------- state: colours ease toward the target like the CSS strip (0.45 s) ----------
+    const arr = () => Array.from({ length: N }, () => [0, 0, 0]);
+    const target = { roof: arr(), seat: arr() }, curs = { roof: arr(), seat: arr() };
+    const cur = curs.roof, curS = curs.seat;
+    let flags = [0, 0, 0, 0];   // roof A0, roof A1, seat A0, seat A1
+    const lin = (v: number) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    const tmp = new THREE.Color();
+
+    const paint = () => {
+      const offC = new THREE.Color(LIGHT ? 0xb7bfcc : 0x1c2230);
+      const setStrip = (st: typeof roofStrip, c: number[][]) => {
+        for (let i = 0; i < N; i++) {
+          const [r, g, b] = c[i]; const on = r + g + b > 6;
+          if (on) tmp.setRGB(lin(r), lin(g), lin(b)); else tmp.copy(offC);
+          st.setColorAt(i, tmp);
+        }
+      };
+      setStrip(roofStrip, cur); setStrip(seatStrip, curS);
+      roofStrip.instanceColor!.needsUpdate = true; seatStrip.instanceColor!.needsUpdate = true;
+      // diffusers
+      for (const [d, c] of [[roofDiff, cur], [seatDiff, curS]] as const) {
+        const img = d.x.createImageData(N, 1);
+        for (let i = 0; i < N; i++) { img.data.set([c[i][0], c[i][1], c[i][2], LIGHT ? Math.min(255, Math.max(c[i][0], c[i][1], c[i][2]) * 1.6) : 255], i * 4); }
+        d.x.putImageData(img, 0, 0); d.t.needsUpdate = true;
+      }
+      // ground pools and beams
+      const g = gtex.x, W = gtex.c.width, H = gtex.c.height;
+      g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
+      const b = btex.x, BW = btex.c.width, BH = btex.c.height;
+      b.globalCompositeOperation = 'source-over'; b.clearRect(0, 0, BW, BH); b.globalCompositeOperation = 'lighter';
+      const toU = (x: number) => (x + GX / 2) / GX * W, toV = (z: number) => (z - G0Z) / GZ * H;
+      const bx = (x: number) => (x - (ROOF_LED.x0 - 0.3)) / (ROOF_LED.x1 - ROOF_LED.x0 + 0.6) * BW;
+      const pool = (x: number, z: number, rad: number, c: number[], a: number) => {
+        const u = toU(x), v = toV(z), R = rad / GX * W;
+        const gr = g.createRadialGradient(u, v, 0, u, v, R);
+        gr.addColorStop(0, `rgba(${c[0]},${c[1]},${c[2]},${a})`); gr.addColorStop(1, `rgba(${c[0]},${c[1]},${c[2]},0)`);
+        g.fillStyle = gr; g.fillRect(u - R, v - R, 2 * R, 2 * R);
+      };
+      for (let i = 0; i < N; i++) {
+        const cs = curS[i], k = i / (N - 1);
+        if (cs[0] + cs[1] + cs[2] > 6) pool(SEAT_LED.x0 + (SEAT_LED.x1 - SEAT_LED.x0) * k, BENCH_Z + 0.42, LIGHT ? 0.5 : 0.32, cs, LIGHT ? 0.55 : 0.16);   // light page: stronger pools so the floor reads like the film (user 2026-12-14 "地面的光感没显示出来参考我们的视频")
+        const c = cur[i]; if (c[0] + c[1] + c[2] <= 6) continue;
+        pool(ROOF_LED.x0 + (ROOF_LED.x1 - ROOF_LED.x0) * k, 0.35, LIGHT ? 1.1 : 0.95, c, LIGHT ? 0.2 : 0.07);
+        const x = bx(ROOF_LED.x0 + (ROOF_LED.x1 - ROOF_LED.x0) * k), w = BW / N * 3;
+        const lg = b.createLinearGradient(0, 0, 0, BH);
+        lg.addColorStop(0, `rgba(${c[0]},${c[1]},${c[2]},0.22)`); lg.addColorStop(1, `rgba(${c[0]},${c[1]},${c[2]},0)`);
+        b.fillStyle = lg; b.fillRect(x - w / 2, 0, w, BH);
+      }
+      gtex.t.needsUpdate = true; btex.t.needsUpdate = true;
+      // tints: average colour of each third of the strip
+      const avg = (a: number, z: number, src = cur) => { let r = 0, gg = 0, bb = 0; for (let i = a; i < z; i++) { r += src[i][0]; gg += src[i][1]; bb += src[i][2]; } const n = z - a; return [r / n, gg / n, bb / n]; };
+      [[0, 25], [25, 50], [50, 75]].forEach(([a, z], j) => { const c = avg(a, z); const s = (c[0] + c[1] + c[2]) / 765; tints[j].color.setRGB(lin(c[0]), lin(c[1]), lin(c[2])); tints[j].intensity = s * 9; });
+      [[0, 38], [37, 75]].forEach(([a, z], j) => { const c = avg(a, z, curS); const s = (c[0] + c[1] + c[2]) / 765; seatTint[j].color.setRGB(lin(c[0]), lin(c[1]), lin(c[2])); seatTint[j].intensity = s * 3; });
+    };
+
+    // ---------- camera and controls ----------
+    const camera = new THREE.PerspectiveCamera(28, 2, 0.1, 100);
+    const HOME = new THREE.Vector3(0, 2.2, 9.8), AIM = new THREE.Vector3(0, 1.35, 0);   // straight front view on load (user 2026-12-14 "这个来就给正视图"); was (2.1, 1.85, 9.6)
+    camera.position.copy(HOME);
+    const controls = new OrbitControls(camera, canvas);
+    controls.target.copy(AIM); controls.enableZoom = false; controls.enablePan = false; controls.enableDamping = !reduce;
+    const home = new THREE.Spherical().setFromVector3(HOME.clone().sub(AIM));
+    controls.minAzimuthAngle = home.theta - 0.75; controls.maxAzimuthAngle = home.theta + 0.75;
+    controls.minPolarAngle = 1.05; controls.maxPolarAngle = 1.6;
+    controls.update();
+
+    // ---------- align the 2D strip under the bench LEDs in the front view ----------
+    const alignStrip = () => {
+      const r = canvas.getBoundingClientRect(), hr = (host.querySelector('.c1l-rows') ?? host).getBoundingClientRect();
+      for (const [name, led] of [['roof', ROOF_LED], ['seat', SEAT_LED]] as const) {
+        const p = (x: number) => new THREE.Vector3(x, led.y, led.z).project(camera);
+        const a = r.left + (p(led.x0).x + 1) / 2 * r.width - hr.left, b = r.left + (p(led.x1).x + 1) / 2 * r.width - hr.left;
+        host.style.setProperty(`--c1-${name}-left`, `${Math.max(0, a).toFixed(1)}px`);
+        host.style.setProperty(`--c1-${name}-right`, `${Math.max(0, hr.width - b).toFixed(1)}px`);
+      }
+    };
+
+    const resize = () => {
+      const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
+      renderer.setSize(w, h, false); camera.aspect = w / h;
+      // keep the whole station in frame on narrow screens
+      camera.fov = w / h < 1.3 ? 40 : 28; camera.updateProjectionMatrix();
+      const saved = camera.position.clone(); camera.position.copy(HOME); camera.lookAt(AIM); camera.updateMatrixWorld();
+      alignStrip(); camera.position.copy(saved); camera.lookAt(controls.target);
+      kick();
+    };
+
+    // ---------- loop (only while something moves) ----------
+    let raf = 0, visible = true, moving = false;
+    const step = () => {
+      raf = 0;
+      let busy = false;
+      for (const key of ['roof', 'seat'] as const) {
+        const t = target[key], c = curs[key];
+        for (let i = 0; i < N; i++) for (let k = 0; k < 3; k++) {
+          const d = t[i][k] - c[i][k];
+          if (Math.abs(d) > 0.5) { c[i][k] += reduce ? d : d * 0.16; busy = true; } else c[i][k] = t[i][k];
+        }
+      }
+      marks.forEach((m, j) => (m.material as import('three').MeshBasicMaterial).color.setHex(flags[j] ? 0xff6a4d : 0x5a2a24));
+      people.forEach((pp, j) => {
+        const want = flags[j] ? 1 : 0;
+        if (Math.abs(want - pp.a) > 0.01) { pp.a += reduce ? want - pp.a : (want - pp.a) * 0.12; busy = true; } else pp.a = want;
+        pp.mats.forEach((m) => { m.opacity = pp.a; m.depthWrite = pp.a > 0.98; }); pp.g.visible = pp.a > 0.01;
+      });
+      paint();
+      if (controls.update()) busy = true;
+      renderer.render(scene, camera);
+      if ((busy || moving) && visible) raf = requestAnimationFrame(step);
+    };
+    const kick = () => { if (!raf) raf = requestAnimationFrame(step); };
+    controls.addEventListener('start', () => { moving = true; hint.hidden = true; frontBtn.hidden = false; kick(); });
+    controls.addEventListener('end', () => { moving = false; kick(); });
+    controls.addEventListener('change', kick);
+
+    const apply = (s: State) => {
+      for (const key of ['roof', 'seat'] as const) {
+        const t = target[key], src = s[key]?.px ?? [];
+        for (let i = 0; i < N; i++) { const c = src[i] || OFF; t[i][0] = c[0]; t[i][1] = c[1]; t[i][2] = c[2]; }
+      }
+      flags = [s.roof?.f1 ?? 0, s.roof?.f2 ?? 0, s.seat?.f1 ?? 0, s.seat?.f2 ?? 0]; kick();
+    };
+    host.addEventListener('c1:state', (e) => apply((e as CustomEvent<State>).detail));
+    const first = (host.querySelector('[data-c1light]') as HTMLElement & { c1state?: State } | null)?.c1state;
+    if (first) apply(first);
+
+    // click a bench half to sit / stand (presses C1Light's buttons)
+    const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+    let down: [number, number] | null = null;
+    const hit = (e: PointerEvent) => {
+      const r = canvas.getBoundingClientRect();
+      ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      return ray.intersectObjects(benchHit)[0]?.object.userData.sensor as string | undefined;
+    };
+    canvas.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
+    canvas.addEventListener('pointerup', (e) => {
+      if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) { down = null; return; }
+      down = null;
+      const s = hit(e); if (s) host.querySelector<HTMLButtonElement>(`[data-sensor="${s}"]`)?.click();
+    });
+    canvas.addEventListener('pointermove', (e) => { if (e.buttons === 0) canvas.classList.toggle('is-seat', !!hit(e)); });
+
+    frontBtn.addEventListener('click', () => {
+      camera.position.copy(HOME); controls.target.copy(AIM); controls.update(); frontBtn.hidden = true; kick();
+    });
+
+    new ResizeObserver(resize).observe(canvas);
+    new IntersectionObserver((ents) => { visible = ents.some((x) => x.isIntersecting); if (visible) kick(); }).observe(canvas);
+    resize();
+    status.classList.add('done'); hint.hidden = false;
+  };
+
+  document.querySelectorAll<HTMLElement>('[data-c1station]').forEach((fig) => {
+    if (!('IntersectionObserver' in window)) { start(fig); return; }
+    const io = new IntersectionObserver((ents) => {
+      if (ents.some((x) => x.isIntersecting)) { io.disconnect(); start(fig); }
+    }, { rootMargin: '400px 0px' });
+    io.observe(fig);
+  });
+</script>

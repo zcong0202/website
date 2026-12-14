@@ -21,7 +21,6 @@ const protos = [
   </div>
 
   <div class="a2p__bar">
-    <p class="a2p__label">2 Three water-treatment prototypes</p>
     <div class="a2p__tabs" role="tablist">
       {protos.map((p, i) => (
         <button type="button" class="a2p__tab" role="tab" data-i={i} aria-selected={i === 0 ? 'true' : 'false'} aria-label={`${p.k}, ${p.h}`}>
@@ -57,7 +56,6 @@ const protos = [
     {protos.map((p, i) => (<button type="button" tabindex="-1" class="a2p__tick" data-i={i} style={`left:${i * 50}%`}><span>{p.k}</span></button>))}
     <div class="a2p__knob"></div>
   </div>
-  <figcaption class="a2p__fc">Study models (left) and prototype axonometrics (right)</figcaption>
 </figure>
 
 <script>

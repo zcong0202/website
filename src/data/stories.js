@@ -9,32 +9,19 @@ export const stories = {
     steps: [
       {
         h: 'Permeable deposits',
-        lead: ['Porous sand and other permeable deposits lie beneath parts of the city. Two regional maps show where to look.'],
-        figs: [f('porous-city', 'geology-maps', 'Geologic substrata map of 1902 and permeable deposits map of 2009 for the Chicago area, with photographs of dune-swale remnants')],
-        notes: [
-          ['Left map: geology, 1902', 'Deposits mapped at the surface, including sand near Lake Michigan.'],
-          ['Right map: permeable deposits, 2009', 'Thick deposits near the surface. Aerial photos show the city above them.'],
-          ['What is missing?', 'Both maps are too broad for a single block. Well logs and land-cover data add local detail.'],
-        ],
+        // book notes merged: the two map notes became the caption, the open question closes the lead (user 2026-12-14 rollout of the A2 structure)
+        lead: ['Porous sand and other permeable deposits lie beneath parts of the city. Two regional maps show where to look, but both are too broad for a single block. Well logs and land-cover data add local detail.'],
+        figs: [{ ...f('porous-city', 'geology-maps', 'Geologic substrata map of 1902 and permeable deposits map of 2009 for the Chicago area, with photographs of dune-swale remnants'), cap: 'Left: geology, 1902, deposits mapped at the surface, including sand near Lake Michigan. Right: permeable deposits, 2009, thick deposits near the surface, with aerial photos of the city above them. 61%: average imperviousness within the city boundary, NLCD 2011.' }],
       },
       {
         h: 'From well logs to volume',
         lead: ['On a 30 m grid, we estimate the volume of permeable deposits beneath impervious surfaces.'],
         figs: [
-          f('porous-city', 'logs-to-volume', 'Soil records map and five stacked layers from impervious area to covered permeable deposits for one 30 m cell'),
+          { h3: 'Read', p: 'Logs show where permeable deposits start and end. The difference is their thickness.' },
           f('porous-city', 'log-a', 'Log A, ISGS 120313312000, East 74th Street, 1999: sand and gravel fill, porous sand, silty clay'),
+          { h3: 'Estimate and calculate', p: 'Kriging fills in both depths between wells. Near wells count more; clusters share weight. Impervious area × thickness = covered volume; larger circles help choose areas to study.' },
+          { ...f('porous-city', 'logs-to-volume', 'Soil records map and five stacked layers from impervious area to covered permeable deposits for one 30 m cell'), cap: 'Soil records, then from well logs to volume for one 30 m cell. Soil map and logs: USDA, ISGS; imperviousness: NLCD 2011; well table 2016. Heights exaggerated, gaps schematic.' },
         ],
-        notes: [
-          ['Read', 'Logs show where permeable deposits start and end. The difference is their thickness.'],
-          ['Estimate', 'Kriging fills in both depths between wells. Near wells count more; clusters share weight.'],
-          ['Calculate', 'Impervious area × thickness = covered volume. Larger circles help choose areas to study.'],
-        ],
-      },
-      {
-        h: 'From map to test plot',
-        // The static p7 figures gave way to the interactive map (user 2026-12-11); "Where to go next" dropped (project ended).
-        figs: [],
-        explore: true,
       },
     ],
     summary: {
@@ -46,39 +33,33 @@ export const stories = {
   },
 
   'rethinking-fortification': {
+    // headings carry the design idea and process; drawing types became captions, notes merged into sub-steps
+    // (user 2026-12-14 "有些标题是要合并的 有些标题应该变成图注 … section标题和子标题是让人理解设计概念和流程的"; A2 first: "可以，先改A2看看")
     steps: [
       {
         h: 'Water through the moat',
         figs: [
-          f('rethinking-fortification', 'water-sequence', 'Aerial view of Intramuros with the water path from collect, filter, settle, aerate and slow to irrigation and return to the Pasig River'),
-          f('rethinking-fortification', 'treatment-section', 'Looking north: A–E water-treatment sequence, schematic'),
+          { ...f('rethinking-fortification', 'water-sequence', 'Aerial view of Intramuros with the water path from collect, filter, settle, aerate and slow to irrigation and return to the Pasig River'), cap: 'Aerial view: the water path from collect to return, A–H.' },
+          { ...f('rethinking-fortification', 'treatment-section', 'Looking north: A–E water-treatment sequence, schematic'), cap: 'Looking north: A–E water-treatment sequence, schematic.' },
         ],
       },
       {
         h: 'Opening the boundary',
-        lead: ['Opening the boundary starts with reading it, not with removing the wall.'],
+        lead: ['Opening the boundary starts with reading it, not with removing the wall. New layers and small steps turn the wall from a barrier into shared ground.'],   // tail merged into the lead (user 2026-12-14 "这种单独的主体文字如果可以结合进标题或者图注就不要单独丢在这里了")
         figs: [
-          f('rethinking-fortification', 'read-boundary', 'Heritage photographs and daily use over 24 hours'),
-          // the layered wall as an interactive piece (user 2026-12-11 "这个大图处理成交互动态"; "下面的那个删了" = the separate layer/step piece at the page bottom, now removed)
+          { h3: 'Read the boundary', p: 'The edge is historical, social and physical. Its width, not the wall, keeps the city apart.' },
+          { ...f('rethinking-fortification', 'read-boundary', 'Heritage photographs and daily use over 24 hours'), cap: 'Churches by the wall and the edge today; who uses the edge, hour by hour.' },
+          { h3: 'Layer the wall', p: 'Keep the wall, walk along it, link it to the city and add uses at key points.' },
           { embed: true },
-          f('rethinking-fortification', 'one-segment', 'Four steps at one wall segment: start from the wall, interpret its form, add ecology, open access'),
-          // band-opened removed: the draggable existing / proposed section now opens the page (user 2026-12-11 "这个图放顶上了下面就不要了")
+          { h3: 'Open one segment at a time', p: 'Each segment follows the same four steps: wall, form, ecology, then access.' },
+          { ...f('rethinking-fortification', 'one-segment', 'Four steps at one wall segment: start from the wall, interpret its form, add ecology, open access'), cap: 'Four steps at one wall segment.' },
         ],
-        notes: [
-          ['Read', 'The edge is historical, social and physical. Its width, not the wall, keeps the city apart.'],
-          ['Layer', 'Keep the wall, walk along it, link it to the city and add uses at key points.'],
-          ['Open', 'Each segment follows the same four steps: wall, form, ecology, then access.'],
-          ['Result', 'A resilient zone of heritage, water and public life around Intramuros.'],
-        ],
-        tail: 'New layers and small steps turn the wall from a barrier into shared ground.',
       },
       {
         h: 'Shaping the moat',
         figs: [
-          // master plan now sits inside A2Protos so its C–E markers drive the prototypes (user 2026-12-11)
-          // the tall prototypes figure became A2Protos: model beside axonometric, C → D → E (user 2026-12-11)
-          { embed: 2 },
-          f('rethinking-fortification', 'moat-section', 'Wall, moat and raised ground with rainy- and dry-season water levels and planting'),
+          { embed: 2, cap: 'Master plan with prototype sites C–E; study models (left) and prototype axonometrics (right).' },
+          { ...f('rethinking-fortification', 'moat-section', 'Wall, moat and raised ground with rainy- and dry-season water levels and planting'), cap: 'Section: wall, moat and raised ground, with rainy- and dry-season water levels and planting.' },
         ],
       },
     ],
@@ -93,33 +74,34 @@ export const stories = {
       {
         h: 'Four layers, one view',
         figs: [
-          f('panda-window', 'four-layers', 'Aerial view of the park with landscape features, panda gardens, planting and water labelled A–J, the cable car, panda village and main park road'),
-          f('panda-window', 'layer-plans', 'Letters A–J tie the four layer plans to the view: water, planting, panda gardens and landscape features'),
+          { ...f('panda-window', 'four-layers', 'Aerial view of the park with landscape features, panda gardens, planting and water labelled A–J, the cable car, panda village and main park road'), cap: 'Aerial view: landscape features, panda gardens, planting and water, A–J, with the cable car, panda village and main park road.' },
+          { ...f('panda-window', 'layer-plans', 'Letters A–J tie the four layer plans to the view: water, planting, panda gardens and landscape features'), cap: 'Letters A–J tie the four layer plans to the view.' },
         ],
       },
       {
         h: 'Letting habitat lead',
         lead: ['Starting from what a panda needs rather than a program, the plan lets suitability decide where to build and restored forest links the rest.'],
         figs: [
-          f('panda-window', 'panda-needs', 'Panda needs set the site’s ecological bands, from core habitat to parkland'),
-          f('panda-window', 'suitability', 'Habitat maps and building-land maps overlay to define the park layout'),
-          f('panda-window', 'umbrella', 'A 4 km² panda umbrella covers forest succession from weeds to hardwood; facility groups sit 100 m apart'),
-          f('panda-window', 'restore-forest', 'Sections at year 0, 5 and 15; forest hubs and a stream corridor seed two restoration zones'),
-        ],
-        notes: [
-          ['Needs', 'Habitat factors set the brief; protecting the panda protects the wider forest.'],
-          ['Overlay', 'Habitat maps show where animals can live; land maps keep building on former homesteads.'],
-          ['Place', 'Panda houses sit where both maps agree, linked by one main park road.'],
-          ['Restore', 'Two restoration zones bring back canopy in 15–30 years instead of 50–150.'],
+          // sub-step titles: the book's panel titles and note keys; drawing titles became captions
+          { h3: 'What a panda needs', p: 'Habitat factors set the brief; protecting the panda protects the wider forest.' },
+          // needs and umbrella side by side at equal height (user 2026-12-14 "这俩可以被合并成一个横图缩小并列")
+          { cols: '1.466fr 1.123fr', row: [
+            { ...f('panda-window', 'panda-needs', 'Panda needs set the site’s ecological bands, from core habitat to parkland'), cap: 'Panda needs set the site’s ecological bands, from core habitat to parkland.' },
+            { ...f('panda-window', 'umbrella', 'A 4 km² panda umbrella covers forest succession from weeds to hardwood; facility groups sit 100 m apart'), cap: 'Panda as an umbrella species: a 4 km² umbrella covers forest succession from weeds to hardwood; facility groups sit 100 m apart.' },
+          ] },
+          { h3: 'Overlay and place', p: 'Habitat maps show where animals can live; land maps keep building on former homesteads. Panda houses sit where both maps agree, linked by one main park road.' },
+          { ...f('panda-window', 'suitability', 'Habitat maps and building-land maps overlay to define the park layout'), cap: 'Habitat maps and building-land maps overlay to define the park layout.' },
+          { h3: 'Restore', p: 'Two restoration zones bring back canopy in 15–30 years instead of 50–150.' },
+          { ...f('panda-window', 'restore-forest', 'Sections at year 0, 5 and 15; forest hubs and a stream corridor seed two restoration zones'), cap: 'Sections at year 0, 5 and 15; forest hubs and a stream corridor seed two restoration zones.' },
         ],
       },
       {
         h: 'One valley, pandas and people',
         figs: [
-          f('panda-window', 'panda-gardens', 'Four panda gardens: wetland, forest, bamboo and valley, each with a different relation to water'),
-          f('panda-window', 'water-system', 'Water system: store, purify, delay and infiltrate'),
-          f('panda-window', 'master-plan', 'Panda Forest Park master plan with its program'),
-          f('panda-window', 'valley-section', 'Panda houses, visitor places and restored forest along one stream valley; section from valley to entrance'),
+          { ...f('panda-window', 'panda-gardens', 'Four panda gardens: wetland, forest, bamboo and valley, each with a different relation to water'), cap: 'Panda gardens: wetland, forest, bamboo and valley, each with a different relation to water.' },
+          { ...f('panda-window', 'water-system', 'Water system: store, purify, delay and infiltrate'), cap: 'Water system: store, purify, delay and infiltrate.' },
+          { ...f('panda-window', 'master-plan', 'Panda Forest Park master plan with its program'), cap: 'Master plan of Panda Forest Park with its program.' },
+          { ...f('panda-window', 'valley-section', 'Panda houses, visitor places and restored forest along one stream valley; section from valley to entrance'), cap: 'Section from valley to entrance: panda houses, visitor places and restored forest along one stream valley.' },
         ],
       },
     ],
@@ -134,30 +116,29 @@ export const stories = {
       {
         h: 'One cell, one dragon’s back',
         lead: ['Longhua Temple, Shanghai’s oldest, takes its name from Maitreya’s dragon-flower tree; across the street, the water feature gives that dragon a body. The scales are governed by one parametric cell, so a single rule shapes the field, the water and the carved parts.'],
+        // the four book notes became sub-steps, each over the figure it explains
         figs: [
-          f('dragon-scales', 'one-cell', 'Nine-cell patch, every scale in plan; wall colored by height: one cell, 201 scales, the wall climbs 2.4 m'),
-          f('dragon-scales', 'street-site', 'Street and site: the water feature across the street from the temple'),
-          f('dragon-scales', 'surface-study', 'Site plan and four surface options tested: stepped bands, planted terraces, round scales, faceted cones'),
-          f('dragon-scales', 'structure-water', 'Exploded shells, water system and cell module; levels in m'),
-        ],
-        notes: [
-          ['Temple and market', 'A temple of seventeen centuries faces a new commercial block; the corner was designed to hold both, the sacred and the everyday.'],
-          ['From name to form', 'Four surfaces were tested on one white model: bands, terraces, cones and scales; only the scales let the dragon in the temple’s name surface on the street.'],
-          ['One cell, 201 scales', 'A warped cell is arrayed along the curved pool and graded up the wall to 2.4 m; all 201 scales come from one rule.'],
-          ['From model to stone', 'A particle flow simulation tested water over the cells before detailing; the cell edges became the joints of the carved stone panels.'],
+          { h3: 'Temple and market', p: 'A temple of seventeen centuries faces a new commercial block; the corner was designed to hold both, the sacred and the everyday.' },
+          { ...f('dragon-scales', 'street-site', 'Street and site: the water feature across the street from the temple'), cap: 'Street and site: the water feature across the street from the temple.' },
+          { h3: 'From name to form', p: 'Four surfaces were tested on one white model: bands, terraces, cones and scales; only the scales let the dragon in the temple’s name surface on the street.' },
+          { ...f('dragon-scales', 'surface-study', 'Site plan and four surface options tested: stepped bands, planted terraces, round scales, faceted cones'), cap: 'Site plan and four surface options tested: stepped bands, planted terraces, round scales, faceted cones.' },
+          { h3: 'One cell, 201 scales', p: 'A warped cell is arrayed along the curved pool and graded up the wall to 2.4 m; all 201 scales come from one rule.' },
+          { ...f('dragon-scales', 'one-cell', 'Nine-cell patch, every scale in plan; wall colored by height: one cell, 201 scales, the wall climbs 2.4 m'), cap: 'Nine-cell patch with every scale in plan; wall colored by height.' },
+          { h3: 'From model to stone', p: 'A particle flow simulation tested water over the cells before detailing; the cell edges became the joints of the carved stone panels.' },
+          { ...f('dragon-scales', 'structure-water', 'Exploded shells, water system and cell module; levels in m'), cap: 'Exploded shells, water system and cell module; levels in m.' },
         ],
       },
       {
         h: 'From model to carved stone',
+        lead: ['Two ways to carry the carved scales, both on steel keels over concrete piers.'],   // book text that sat under the removed panel title
         figs: [
           // metal and stone shells side by side (user 2026-12-11 "并排")
           { row: [
             f('dragon-scales', 'support-a', 'A, metal shell: 5 mm aged, scratched stainless steel on 80 × 80 mm steel tubes'),
             f('dragon-scales', 'support-b', 'B, stone shell: 50 mm carved stone on a steel frame; joints follow the scale pattern'),
           ] },
-          f('dragon-scales', 'stones', 'Four black stones and one steel compared under outdoor light'),
+          { ...f('dragon-scales', 'stones', 'Four black stones and one steel compared under outdoor light'), cap: 'Four black stones and one steel compared under outdoor light.' },
           // 3D shells with the materials above to try on (user 2026-12-11: moved under the samples, "给几种材质 点一下")
-          { embed: true },
         ],
       },
     ],
@@ -171,25 +152,22 @@ export const stories = {
     steps: [
       {
         h: 'From ring rule to steel and skin',
-        lead: ['At the park end of a footbridge on the Guangzhou waterfront, the gate takes its form from a galaxy’s turning swirl. One ring geometry sets the form, the steel frame and the panel module together.'],
+        lead: ['At the park end of a footbridge on the Guangzhou waterfront, the gate takes its form from a galaxy’s turning swirl. One ring geometry sets the form, the steel frame and the panel module together. A stainless-steel concept became a copper-toned ring system; a copper tone was chosen over anodized aluminum.'],
         figs: [
+          { h3: 'From swirl to ring', p: 'A spiral sketch and a galaxy image set the theme; one ring, copied around an axis and then tilted, turned the swirl into an arch.' },
           // the form-study animation the book's four frames come from (merge.mp4; user 2026-12-11)
           { video: '/projects/galaxy-gate/video/form-study.mp4', poster: '/projects/galaxy-gate/video/form-study.jpg', alt: 'Form-study animation: one ring, rotated copies, axis tilted, ring knot', cap: 'One ring · Rotated copies · Axis tilted · Ring knot' },
           f('galaxy-gate', 'ring-rule', 'Ring rule: one ring, inclined and turned in 15° steps around the landing'),
-          f('galaxy-gate', 'plan-span', 'Site plan over Linjiang Avenue and deck section'),
+          { h3: 'Structure', p: 'Fifteen ring beams, 200 × 300 mm, run into the ground; the rings were cut into steel segments that could be built.' },
           f('galaxy-gate', 'steel-skin-top', 'Steel and skin: ring beams, brackets, skin panels'),
+          { h3: 'Skin and span', p: '500 × 1500 mm panels, 50% open, sit on brackets with 5 mm joints; one pier in the median leaves 5.25 m clear for the steel box deck.' },
           // the design development model as its animation: copper rings rise, the camera turns inside (1920 1080 240f.mp4; user 2026-12-11)
           // video and skin build-up side by side, as on the book page (user 2026-12-11 "不要分两排")
           { cols: '2.06fr 1fr', row: [
             { video: '/projects/galaxy-gate/video/ring-build.mp4', poster: '/projects/galaxy-gate/video/ring-build.jpg', alt: 'Design development model: the copper ring beams rise into the bridge, then the camera turns inside', cap: 'Design development model · Ring beams clad panel by panel' },
             f('galaxy-gate', 'skin-buildup', 'Skin build-up: 500 × 1500 mm panel, brackets, ring beam'),
           ] },
-        ],
-        notes: [
-          ['From swirl to ring', 'A spiral sketch and a galaxy image set the theme; one ring, copied around an axis and then tilted, turned the swirl into an arch.'],
-          ['Two rounds of form', 'A stainless-steel concept became a copper-toned ring system; a copper tone was chosen over anodized aluminum.'],
-          ['Structure', 'Fifteen ring beams, 200 × 300 mm, run into the ground; the rings were cut into steel segments that could be built.'],
-          ['Skin and span', '500 × 1500 mm panels, 50% open, sit on brackets with 5 mm joints; one pier in the median leaves 5.25 m clear for the steel box deck.'],
+          f('galaxy-gate', 'plan-span', 'Site plan over Linjiang Avenue and deck section'),
         ],
       },
       {
@@ -216,8 +194,8 @@ export const stories = {
         figs: [
           // the sketch animation that opens the Cloud Nest film, in place of the three stills (user 2026-12-11)
           { video: '/projects/cloud-nest/video/sketch.mp4', poster: '/projects/cloud-nest/video/sketch.jpg', alt: 'Life-cycle sketch animation: build, stand, return', cap: '1 Build · 2 Stand · 3 Return' },
-          f('cloud-nest', 'scaffold-nest', 'Scaffold and mesh in the city, and the same kit in the countryside, on site'),
-          f('cloud-nest', 'city-country', 'City into country, country into city: leased, built, returned, October 18 to November 19'),
+          { ...f('cloud-nest', 'scaffold-nest', 'Scaffold and mesh in the city, and the same kit in the countryside, on site'), cap: 'Scaffold and mesh in the city, and the same kit in the countryside, on site.' },
+          { ...f('cloud-nest', 'city-country', 'City into country, country into city: leased, built, returned, October 18 to November 19'), cap: 'City into country, country into city: leased, built, returned, October 18 to November 19.' },
           // the build sequence as one animation: drawing and fixed-camera site photo step by step (user 2026-12-11)
           { embed: 2 },
           // rotatable 3D model that pulls apart level by level, in place of the book's layers figure (user 2026-12-11)
@@ -228,8 +206,8 @@ export const stories = {
       {
         h: 'Artistic and public',
         figs: [
-          f('cloud-nest', 'rendering', 'Design rendering: the nest on the lakeshore'),
-          f('cloud-nest', 'site-signs', 'Three standard site signs and two made for the nest'),
+          { ...f('cloud-nest', 'rendering', 'Design rendering: the nest on the lakeshore'), cap: 'Design rendering: the nest on the lakeshore.' },
+          { ...f('cloud-nest', 'site-signs', 'Three standard site signs and two made for the nest'), cap: 'Three standard site signs and two made for the nest.' },
         ],
         // close-in to far-off photos as a flip-through gallery, in place of the book's 2 x 4 grid (user 2026-12-11)
         gallery: [
@@ -255,7 +233,7 @@ export const stories = {
       {
         h: 'A second reading',
         figs: [
-          f('katsura', 'four-readings', 'Four readings of one villa, 1953 to 2019'),
+          { ...f('katsura', 'four-readings', 'Four readings of one villa, 1953 to 2019'), cap: 'Four readings of one villa, 1953 to 2019.' },
           f('katsura', 'narrate', 'The Mystery behind Katsura: the printed book open at the site plan, each numbered stop opens a plate'),
           f('katsura', 're-enter', 'Re-enter: scan the drawing, the Old Shoin rises on the page, a pinch zooms inside'),
         ],
@@ -263,7 +241,7 @@ export const stories = {
     ],
     summary: {
       h: 'Reading a photograph, walking into a book',
-      paras: ['Yasuhiro Ishimoto’s 1960 photographs presented Katsura, a seventeenth-century villa, as modern line and plane. Katsura Mystery reads the villa a second time with the tools of 2019, and asks what a heritage site gains when its best-known images are taken back into space. Technique and narrative lead each other. His frames chose where to scan; the scans returned depth to his flat views; the book retells the visit as a walk, and its pages open the 3D models in augmented reality. The photograph stays, now as a way in.'],
+      paras: ['Yasuhiro Ishimoto’s photographs, published in 1960, presented Katsura, a seventeenth-century villa, as modern line and plane. Katsura Mystery reads the villa a second time with the tools of 2019, and asks what a heritage site gains when its best-known images are taken back into space. Technique and narrative lead each other. His frames chose where to scan; the scans returned depth to his flat views; the book retells the visit as a walk, and its pages open the 3D models in augmented reality. The photograph stays, now as a way in.'],
     },
   },
 
@@ -271,14 +249,13 @@ export const stories = {
     steps: [
       {
         h: 'Xuhui as a wild field',
-        lead: ['The chassis of a green forest abstracts the map of Xuhui, Shanghai, with a bed placed sound asleep on the coordinates of the Tianlin exhibition area; surreal floating stones and a ladder ascending to the sky—where dreams are born.'],
+        lead: ['The green forest base abstracts the map of Xuhui, Shanghai, with a quiet bed set on the coordinates of the Tianlin exhibition area; overhead, floating stones and a ladder ascend toward the sky—where dreams are born.'],
         figs: [
           f('green-dream', 'concept-sketches', 'Concept sketches: nature, surreal art, city'),
           // the terrain animation the book names, in place of the outline sketch that repeats the concept sketch above (user 2026-12-11 "重复了")
           { video: '/projects/green-dream/video/terrain.mp4', poster: '/projects/green-dream/video/terrain.jpg', alt: 'Terrain animation: the outline of Xuhui District becomes a moss island; the view drops to the bed at its center', cap: 'First nature: Xuhui, shrunk into moss · The district map’s outline becomes the island’s edge; moss builds meadow and forest; a bed marks this venue' },
           f('green-dream', 'second-nature', 'Second nature: the empty hall before, and a section with suspended stones, vine ladder and mirror ring'),
           // the plan with visitors walking, pausing at the moss and sitting on the cloud seats (user 2026-12-11 "能不能做出动态的")
-          { embed: true },
           f('green-dream', 'numbers', '328 m² by the service desk; 10 days from an empty hall to a finished installation; 60k RMB'),
         ],
       },
@@ -310,28 +287,25 @@ export const stories = {
     steps: [
       {
         h: 'Distance, after Hall',
-        figs: [f('breathing-light', 'proxemics', 'Four proxemic distances after Edward T. Hall: intimate, personal, social and public')],
+        figs: [{ ...f('breathing-light', 'proxemics', 'Four proxemic distances after Edward T. Hall: intimate, personal, social and public'), cap: 'Four proxemic distances, after Edward T. Hall.' }],
       },
       {
         h: 'How the light decides',
-        lead: ['We give each presence a color, and the distance between people a process.'],
+        // notes became sub-steps over their figures; the closing line joined the lead
+        lead: ['We give each presence a color, and the distance between people a process. Each color holds the time a person has stayed; where two overlap, a new color marks one space shared by two.'],
         figs: [
-          f('breathing-light', 'read-presence', 'Who is at the stop and for how long, 8:20–8:39 am, and the design concept of a pool of light per person'),
-          f('breathing-light', 'sense-code-color', 'Arduino code, twelve color-mixing studies and the sensor circuit'),
-          f('breathing-light', 'light-responds', 'LED strip states from no one there to overlap, and three night renderings of the bus station'),
-          f('breathing-light', 'installation', 'The bus station with details of the roof channel and seat, LED strip, acrylic, sensors and Arduino'),
+          { h3: 'Read', p: 'Staying is a claim to space: who is there, and for how long, sets how much light each person gets.' },
+          { ...f('breathing-light', 'read-presence', 'Who is at the stop and for how long, 8:20–8:39 am, and the design concept of a pool of light per person'), cap: 'Who is at the stop and for how long, 8:20–8:39 am.' },
+          { h3: 'Grow and mix', p: 'Space starts with you: cover a sensor and your color grows from your end, a light every 2 s. Two spaces meet: twelve studies test how two colors blend into a third.' },
+          { ...f('breathing-light', 'sense-code-color', 'Arduino code, twelve color-mixing studies and the sensor circuit'), cap: 'Arduino code, twelve color-mixing studies and the sensor circuit: overlapping lights make a new color.' },
+          { h3: 'Share', p: 'Light becomes a new way to communicate, and it keeps growing until the whole strip is lit.' },
+          { ...f('breathing-light', 'light-responds', 'LED strip states from no one there to overlap, and three night renderings of the bus station'), cap: 'LED strip states from no one there to overlap, and three night renderings of the bus station.' },
+          { ...f('breathing-light', 'installation', 'The bus station with details of the roof channel and seat, LED strip, acrylic, sensors and Arduino'), cap: 'The bus station, with details A (roof channel) and B (seat).' },
         ],
-        notes: [
-          ['Read', 'Staying is a claim to space: who is there, and for how long, sets how much light each person gets.'],
-          ['Grow', 'Space starts with you: cover a sensor and your color grows from your end, a light every 2 s.'],
-          ['Mix', 'Two spaces meet: twelve studies test how two colors blend into a third.'],
-          ['Share', 'Light becomes a new way to communicate, and it keeps growing until the whole strip is lit.'],
-        ],
-        tail: 'Each color holds the time a person has stayed; where two overlap, a new color marks one space shared by two.',
       },
       {
         h: 'One rule, other furniture',
-        figs: [f('breathing-light', 'other-furniture', 'Future development: an outdoor table with four seats and sensors, and a park bench with two sensors and one strip')],
+        figs: [{ ...f('breathing-light', 'other-furniture', 'Future development: an outdoor table with four seats and sensors, and a park bench with two sensors and one strip'), cap: 'Future development: the same rule on other street furniture.' }],
       },
     ],
     summary: {
