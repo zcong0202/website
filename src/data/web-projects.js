@@ -15,9 +15,12 @@ export const webProjects = [
 ];
 
 // Groups in display order: website-only groups first, then the book's groups.
-// `letter` is for the website only (user 2026-12-10: "只在网站上标 其他地方不要"): GeoAI = A, book groups become B, C, D.
+// `letter` is for the website only (user 2026-12-10: "只在网站上标 其他地方不要"): GeoAI = A; the website order below sets the rest.
 // The book codes in projects.js (A1, B2 ...) do not change.
-export const projectGroups = Object.entries({ ...webSections, ...sections }).map(([key, name]) => ({
+// Website order (user 2026-12-14 "顺序都改一下 Interaction变成B geometry变成C landscape urban planning变成D"):
+// GeoAI = A, Interaction = B, Geometry = C, Landscape = D. The book's own order and codes stay as they are.
+const SITE_ORDER = ['G', 'C', 'B', 'A'];
+export const projectGroups = SITE_ORDER.map((key) => [key, { ...webSections, ...sections }[key]]).map(([key, name]) => ({
   key, name,
   items: [...projects.filter((p) => p.code.startsWith(key)), ...webProjects.filter((p) => p.section === key)],
 })).filter((g) => g.items.length).map((g, i) => ({ ...g, letter: String.fromCharCode(65 + i) }));
