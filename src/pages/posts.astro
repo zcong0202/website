@@ -20,7 +20,7 @@ const list = [...talks].sort((a, b) => b.date.localeCompare(a.date));
           </div>
           <h2><a href={t.url} target="_blank" rel="noopener">{t.title}</a></h2>
           <p class="venue"><em>{t.event}</em>, {t.place}{t.session ? ` · ${t.session}` : ''}</p>
-          <p class="links"><a href={t.url} target="_blank" rel="noopener">{t.linkLabel ?? 'Programme ↗'}</a>{t.paper && <> · <a href={t.paper.href}>{t.paper.label}</a></>}{t.exp && <> · <a href={`/cv/#${t.exp.id}`}>Experience: {t.exp.label} →</a></>}</p>
+          <p class="links"><a href={t.url} target="_blank" rel="noopener">{t.linkLabel ?? 'Program ↗'}</a>{t.paper && <> · <a href={t.paper.href}>{t.paper.label}</a></>}{t.exp && <> · <a href={`/cv/#${t.exp.id}`}>Experience: {t.exp.label} →</a></>}</p>
           {t.images.length > 0 && (
             <div class="talkimgs">
               {t.images.map((im) => (

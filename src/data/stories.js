@@ -39,7 +39,7 @@ export const stories = {
     ],
     summary: {
       paras: [
-        'Porous City reads this buried ground through drill logs, early twentieth-century soil records and public data.',
+        'Porous City reads this buried ground through well logs, early twentieth-century soil records and public data.',
         'Geology becomes code, code becomes map and section, and the city narrows to a test plot. Between the scientist’s record and the designer’s line, the drawing asks where water might find its way back into the ground.',
       ],
     },
@@ -187,7 +187,7 @@ export const stories = {
         ],
         notes: [
           ['From swirl to ring', 'A spiral sketch and a galaxy image set the theme; one ring, copied around an axis and then tilted, turned the swirl into an arch.'],
-          ['Two rounds of form', 'A stainless-steel concept became a copper-toned ring system; copper was chosen over anodized aluminum.'],
+          ['Two rounds of form', 'A stainless-steel concept became a copper-toned ring system; a copper tone was chosen over anodized aluminum.'],
           ['Structure', 'Fifteen ring beams, 200 × 300 mm, run into the ground; the rings were cut into steel segments that could be built.'],
           ['Skin and span', '500 × 1500 mm panels, 50% open, sit on brackets with 5 mm joints; one pier in the median leaves 5.25 m clear for the steel box deck.'],
         ],
@@ -246,7 +246,7 @@ export const stories = {
     ],
     summary: {
       h: 'Designed to be given back',
-      paras: ['Cloud Nest sends “the city” the other way: scaffolding, long the edge of every growing Chinese city, went into the hills, briefly and lightly, then came back. Assembling and vanishing, it showed that an ordinary memory is as precious as a great spectacle. Structure is function and skin is content: Cloud Nest was left raw, its builders and building process in view, so that it keeps its “raw power” and brings art back to the public.'],
+      paras: ['Cloud Nest sends “the city” the other way: scaffolding, long the edge of every growing Chinese city, went into the hills, briefly and lightly, then returned to circulation. Assembling and vanishing, it showed that an ordinary memory is as precious as a great spectacle. Structure is function and skin is content: Cloud Nest was left raw, its builders and building process in view, so that it keeps its “raw power” and brings art back to the public.'],
     },
   },
 
@@ -263,7 +263,7 @@ export const stories = {
     ],
     summary: {
       h: 'Reading a photograph, walking into a book',
-      paras: ['Yasuhiro Ishimoto’s 1960 photographs presented Katsura, a seventeenth-century villa, as modern line and plane. Katsura Mystery reads the villa a second time with the tools of 2019, and asks what a heritage site gains when its best-known images are taken back into space. Technique and narrative lead each other. His frames chose where to scan; the scans returned depth to his flat views; the book retells the visit as a walk, and its pages open the models on a phone. The photograph stays, now as a way in.'],
+      paras: ['Yasuhiro Ishimoto’s 1960 photographs presented Katsura, a seventeenth-century villa, as modern line and plane. Katsura Mystery reads the villa a second time with the tools of 2019, and asks what a heritage site gains when its best-known images are taken back into space. Technique and narrative lead each other. His frames chose where to scan; the scans returned depth to his flat views; the book retells the visit as a walk, and its pages open the 3D models in augmented reality. The photograph stays, now as a way in.'],
     },
   },
 
@@ -337,7 +337,7 @@ export const stories = {
     summary: {
       h: 'Space that grows with presence',
       quote: ['“It is only the solidity and depth we see in nearby objects that produce in us feelings of sympathy and kinship with things we look at.”', 'Edward T. Hall, ', 'The Hidden Dimension'],
-      paras: ['Breathing Light turns a bus station into a micro social space. Strangers waiting there at night rarely speak. The design uses color to define the hidden space between them, then adds a dimension of time: the light counts each stay while it lasts, lets it fade slowly after the person leaves, and passes what remains to whoever arrives next.'],
+      paras: ['Breathing Light turns a bus station into a micro social space. Strangers waiting there at night rarely speak. The design uses color to define the hidden space between them, then adds a dimension of time: the light counts each stay while it lasts, lets it fade slowly after the person leaves, and passes what remains to whoever arrives next, leaving each person free to decide whether to interact.'],
     },
   },
 };

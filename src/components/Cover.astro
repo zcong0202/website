@@ -39,9 +39,12 @@ const CITY_CLUE: Record<string, { when: string; what: string; href: string }> = 
 <section class="cover" id="cover" aria-label="Cong Zheng" data-cities={CITY_ORDER.join(',')}>
   <canvas id="coverCanvas" aria-hidden="true"></canvas>
   <h1 class="visually-hidden">Cong Zheng</h1>
-  {/* One slogan only (user 2026-12-11: the 5 km key already explains the frame). Title case before the colon, capital after it (user 2026-12-11). DRAFT wording. */}
-  <div class="cover__slogans">
-    <p class="cover__slogan on"><span class="k">From <span class="c-grass">Grassland</span> to the <span class="c-sea">Red Sea</span>:</span> <span class="b">Reading cities through data, designing them to live with land and water.</span></p>
+  {/* Wording set by the user 2026-12-14. One statement at a time, changing with the cities. Short, and worded after the Letter of Interest so its readers recognize it (user: "一页一个", curiosity, and a link to the personal statement). Earlier versions in _notes/W1_进度.md. */}
+  <div class="cover__slogans cover__slogans--one">
+    <p class="cover__slogan on">Working across disciplines to test design ideas.</p>
+    <p class="cover__slogan">Giving relationships a form people can feel.</p>
+    <p class="cover__slogan">Leaving room for people to make spaces their own.</p>
+    <p class="cover__slogan">Using data to see what the eye misses.</p>
     <p class="cover__key"><span class="scalebar" id="coverBar"><i></i>1 km</span><span>Frame 5 km tall · contours every 1 m · same scale for every city</span></p>
   </div>
   <div class="cover__place" id="coverPlace" aria-live="off"></div>
@@ -58,7 +61,7 @@ const CITY_CLUE: Record<string, { when: string; what: string; href: string }> = 
           <figure class="cover__film">
             <video src="/cover/chifeng-riding.mp4" poster="/cover/chifeng-riding.jpg" muted loop playsinline controls preload="none" width="720" height="1280"></video>
             {/* DRAFT wording (user 2026-12-11: hometown; learning landscape on horseback). */}
-            <figcaption><b>Chifeng, Inner Mongolia: home.</b> Slope, wind, grass and water, read from the saddle before any map.</figcaption>
+            <figcaption><b>Chifeng, Inner Mongolia: home.</b> Through a window, the landscape was a picture; on horseback, I was part of it.</figcaption>
           </figure>
         )}
         {CITY_LINKS[s].items.map((it) => (

@@ -21,13 +21,13 @@ export const projects = [
   {
     slug: 'rethinking-fortification', code: 'A2', title: 'Rethinking Fortification',
     subtitle: ['Can a historic boundary become a resilient zone?', 'Bringing water back to the moat links ecology, heritage and public life.'],
-    info: { Year: '2018', Role: 'Co-designer, concept to schematic design', Type: 'Studio design proposal', Place: 'Intramuros, Manila, Philippines', Affiliation: 'Harvard GSD', Faculty: 'Špela Videcnik, David Rubin, Rok Oman', Collaboration: 'Peilin Li, Bailun Zhang, Paris Nelson; AECOM' },
+    info: { Year: '2018', Role: 'Co-designer, concept to schematic design', Type: 'Studio design proposal', Place: 'Intramuros, Manila, Philippines', Affiliation: 'Harvard GSD', Faculty: 'Špela Videčnik, David Rubin, Rok Oman', Collaboration: 'Peilin Li, Bailun Zhang, Paris Nelson; AECOM' },
     theme: { bg: '#e8eef0', bg2: '#c9dbe0', text: '#15282e', muted: '#4f666d', accent: '#1f6f7f' },
   },
   {
     slug: 'panda-window', code: 'A3', title: 'Panda Window',
     subtitle: ['Could one species shape a whole park?', 'Its habitat needs decide where people build, where forest returns and where visitors walk.'],
-    info: { Year: '2020', Role: 'Co-designer, concept to schematic design', Type: 'Design proposal', Place: 'Longquan Mountain, Chengdu, China (133 ha)', Affiliation: 'THLA (Tianhua Landscape)', Client: 'Longquan Mountain Urban Forest Park Co.', Collaboration: 'Jie Xu, Jieping Wang' },
+    info: { Year: '2020', Role: 'Co-designer, concept to schematic design', Type: 'Design proposal', Place: 'Longquan Mountain, Chengdu, China', Affiliation: 'THLA (Tianhua Landscape)', Client: 'Longquan Mountain Urban Forest Park Co.', Collaboration: 'Jie Xu, Jieping Wang' },
     theme: { bg: '#10180f', bg2: '#1f2d1c', text: '#e9efe3', muted: '#a3b29b', accent: '#b8d27a' },
   },
   {

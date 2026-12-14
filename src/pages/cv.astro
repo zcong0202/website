@@ -9,11 +9,11 @@ import { publications } from '../data/publications.js';
 import { talks } from '../data/talks.js';
 import ProfileLinks from '../components/ProfileLinks.astro';
 
-// Aligned with Zheng_Cong_CV_AUS_FINAL_2026-11-30.docx (read-only copy, file dated 2026-12-10 14:30) on 2026-12-11: dates, roles, places and bullets copied verbatim.
+// Aligned with Zheng_Cong_CV_AUS_FINAL_2026-11-30.docx on 2026-12-11; re-aligned with CV master Zheng_Cong_Academic_CV_Benchmark_2026-12-14_v09.docx on 2026-12-14 (task JOB-AUS-T02).
 const edu = [
-  ['2024.08 – present', 'King Abdullah University of Science and Technology (KAUST)', 'Ph.D. Candidate, Environmental Science and Engineering (GPA 4.00/4.00; expected 2027.06)', 'Thuwal, Saudi Arabia'],
+  ['2024.08 – present', 'King Abdullah University of Science and Technology (KAUST)', 'Ph.D. Candidate, Environmental Science and Engineering (GPA 4.00/4.00)', 'Thuwal, Saudi Arabia'],
   ['2019.05', 'Harvard University, Graduate School of Design (GSD)', 'Master in Landscape Architecture (MLA II)', 'Cambridge, MA, USA', { id: 'harvard-gsd', links: [['Project: Rethinking Fortification', '/projects/rethinking-fortification/'], ['Project: Breathing Light', '/projects/breathing-light/']] }],
-  ['2016.12', 'University of Illinois at Urbana-Champaign', 'Bachelor of Landscape Architecture, High Honors (GPA 3.86/4.00)', 'Urbana-Champaign, IL, USA'],
+  ['2016.12', 'University of Illinois Urbana-Champaign', 'Bachelor of Landscape Architecture, High Honors (GPA 3.86/4.00)', 'Urbana, IL, USA'],
 ];
 const school = [
   ['2015', 'Yonsei University, Summer School in East Asian Art History', 'Seoul, South Korea'],
@@ -21,15 +21,15 @@ const school = [
 ];
 const research = [
   ['2026.06 – present', 'Massachusetts Institute of Technology, Senseable City Lab', 'Visiting Scholar (PI: Prof. Carlo Ratti)', 'Dubai, UAE', { id: 'mit-scl', url: 'https://senseabledubai.mit.edu/#people', link: ['Media: Adia Flow', '/media/adia-flow/'] }, [
-    'Assessed adiabatic air expansion for outdoor urban cooling, designed a ToF sensor–triggered compressed-air prototype, and verified outlet cooling.']],
+    'Assessed adiabatic air expansion for outdoor urban cooling, designed a time-of-flight (ToF) sensor–triggered compressed-air prototype, and verified outlet cooling.']],
   ['2024.08 – present', 'King Abdullah University of Science and Technology, KAUST Urban Lab', 'Doctoral Researcher (PI: Prof. Sami G. Al-Ghamdi)', 'Thuwal, Saudi Arabia', { id: 'kaust-urban-lab', url: 'https://urbanlab.kaust.edu.sa/people/zheng-cong', link: ['Publications', '/publications/'], projects: [['Project: Riyadh Flood Susceptibility', '/projects/riyadh-flood/']] /* user 2026-12-10 */, talks: [['SBE25 Trondheim', '/posts/#sbe25'], ['KAUST Urban Climate Workshop', '/posts/#kaust-urban-climate']] }, [
     'Developed remote sensing–based machine-learning frameworks for high-resolution flood mapping in data-scarce arid regions, and linked flood susceptibility to green infrastructure planning via explainable AI.',
     'Built nationwide GPU-accelerated flood simulations for Saudi Arabia, and prototyped a validation layer using rain-gauge records, field photos, and residents’ flood reports.']], // user 2026-12-12
   ['2019.01 – 2019.05', 'Massachusetts Institute of Technology, Computation Design Lab', 'Research Assistant (PI: Prof. Takehiko Nagakura)', 'Cambridge, MA, USA', { id: 'mit-cdl', link: ['Project: Katsura Mystery', '/projects/katsura/'] }, [
-    'Captured 360° and drone imagery at Katsura Imperial Villa, Kyoto, and reconstructed it in 3D (Agisoft Metashape) for practice-based heritage research.',
+    'Captured 360° imagery at Katsura Imperial Villa, Kyoto, tested drone capture at Mii-dera, and reconstructed both in 3D (Agisoft Metashape) for practice-based heritage research.',
     'Designed an AR experience (Unity, Vuforia, iOS) overlaying 3D models on site plans to re-read the villa through Yasuhiro Ishimoto’s viewpoints.']],
-  ['2016.01 – 2016.12', 'University of Illinois at Urbana-Champaign, Depave Chicago Initiative', 'Research Assistant (PI: Prof. Mary Pat McGuire)', 'Urbana, IL', { id: 'depave', url: 'https://www.depavechicago.org/', link: ['Project: Porous City', '/projects/porous-city/'] }, [
-    'Built a 3D model of permeable subsurface soils (Rhino, Grasshopper) in South Chicago using historical records from 50 wells spanning 1920–2016.',
+  ['2016.01 – 2016.12', 'University of Illinois Urbana-Champaign, Depave Chicago Initiative', 'Research Assistant (PI: Prof. Mary Pat McGuire)', 'Urbana, IL, USA', { id: 'depave', url: 'https://www.depavechicago.org/', link: ['Project: Porous City', '/projects/porous-city/'] }, [
+    'Built a 3D model of permeable subsurface soils (Rhino, Grasshopper) in South Chicago using historical well records spanning 1920–2016.',
     'Combined permeable soil thickness and impervious surface cover to identify priority sites for depaving and stormwater infiltration.']],
 ];
 // [dates, org, place, url, [[role dates, role, bullets]]]
@@ -50,9 +50,9 @@ const practice = [
   ['2017.02 – 2018.09', 'SHIMAO Property · AECOM · Z+T Studio', 'Shanghai, China', '', [['', 'Strategic Research Intern · Urban Design Intern · Landscape Design Intern', []]]],
 ];const teaching = [
   ['Spring 2026', 'Teaching Assistant, EnSE 205 Principles of Environmental Sustainability (Graduate), KAUST'],
-  ['2025 – present', 'Guest Critic, LAND 484/486 BLA Capstone Design Studio, University of Nevada, Las Vegas'],
+  ['Fall 2026', 'Guest Critic, LAND 484/486 BLA Capstone Design Studio, University of Nevada, Las Vegas'],
   ['Fall 2025', 'Guest Lecturer, LAND 467 GIS for Landscape Architecture, University of Nevada, Las Vegas'],
-  ['2025', 'Mentor, Urban Transformation Track, Designathon 2025, Riyadh', '/posts/#designathon-2025', 'designathon-2025'],
+  ['2025.02', 'Mentor, Urban Transformation Track, Designathon 2025, Riyadh', '/posts/#designathon-2025', 'designathon-2025'],
   ['2026 – present', 'Undergraduate Research Mentor, MIT Senseable City Lab · Ph.D. Student Mentor, KAUST Urban Lab'],
 ];
 const awards = [
@@ -62,8 +62,8 @@ const awards = [
   ['2025 – 2026', 'Architizer A+Awards, LA Landscape Architecture Award, un Design Award (TIANHUA, as Project Manager)'],
 ];
 const skills = [
-  ['Geo-AI Analysis', 'Python, Google Earth Engine, ML/DL, explainable AI, ArcGIS, HEC-RAS 2D'],
-  ['Design & Prototyping', 'Rhino, Grasshopper, Agisoft Metashape, Unity/Vuforia (AR), Arduino'],
+  ['AI & Geospatial', 'Python, Machine Learning, Explainable AI, Google Earth Engine, Remote Sensing, ArcGIS, HEC-RAS 2D'], // v09 wording; HEC-RAS 2D kept from the earlier site text
+  ['Design & Prototyping', 'Rhino/Grasshopper, Photogrammetry (Agisoft Metashape), Unity/Vuforia (AR), Arduino'],
   ['Languages', 'English (professional), Chinese (native)'],
 ];
 const mark = (a) => a.replace('Cong, Z.', '<strong>Cong, Z.</strong>');

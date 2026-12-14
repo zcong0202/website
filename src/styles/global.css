@@ -517,3 +517,12 @@ html { overflow-x: hidden; }
   .story, .proj .closing, .proj section.interactive, .proj .kr.kr { padding-left: .25rem; padding-right: .25rem; }
   .story--paper { padding-left: .25rem; padding-right: .25rem; }
 }
+
+/* cover: one short statement at a time, no box; larger type with a halo so it reads over the map (DRAFT 2026-12-14) */
+.cover__slogans--one { background: none; padding: 0; bottom: clamp(3.2rem, 10vh, 6.5rem); max-width: min(30rem, 82vw); }
+.cover__slogans--one .cover__slogan { font-size: clamp(1.7rem, 3.1vw, 2.9rem); line-height: 1.12; letter-spacing: -.005em; text-shadow: 0 0 12px var(--cover-bg), 0 0 24px var(--cover-bg), 0 0 40px var(--cover-bg); }
+.cover__slogans--one .cover__key { margin-top: 1.4rem; text-shadow: 0 0 8px var(--cover-bg), 0 0 16px var(--cover-bg); }
+/* cover: each statement on one line on wider screens (user 2026-12-14: "不要换行了变成一句"); phones may wrap */
+.cover__slogans--one { max-width: none; right: clamp(1rem, 4vw, 4rem); justify-items: start; }
+.cover__slogans--one .cover__slogan { white-space: nowrap; font-size: clamp(1.4rem, 2.7vw, 2.6rem); }
+@media (max-width: 700px) { .cover__slogans--one .cover__slogan { white-space: normal; font-size: clamp(1.5rem, 6.4vw, 1.9rem); } }
