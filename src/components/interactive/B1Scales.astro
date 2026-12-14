@@ -56,7 +56,7 @@ const mats = [
 <script>
   // lift of each shell when fully exploded (m); the stone backing stays on the ground
   const LIFT: Record<string, number> = { Shell75: 2.6, Shell37: 3.2 };
-  const AIM = 0.35;         // orbit centre height as a share of the current model height (the long shell sits low)
+  const AIM = -0.1;        // (user 2026-12-14 "留白太多了": was 0.35) orbit centre height as a share of the current model height (the long shell sits low)
 
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const touchFirst = window.matchMedia('(hover: none)').matches;
@@ -199,7 +199,7 @@ const mats = [
       const v = THREE.MathUtils.degToRad(cam.fov) / 2;
       const h = Math.atan(Math.tan(v) * cam.aspect);
       // the model is low and wide, so on landscape screens the bounding sphere can be tightened
-      return (radiusAt(t) / Math.sin(Math.min(v, h))) * (cam.aspect >= 1 ? 0.8 : 0.98);
+      return (radiusAt(t) / Math.sin(Math.min(v, h))) * (cam.aspect >= 1 ? 0.66 : 0.98);
     };
     // start: raised view from the open side of the half-pipe shell, both shells in frame
     const dir0 = new THREE.Vector3(-0.7, 0.8, -1).normalize();
@@ -298,7 +298,7 @@ const mats = [
 
 <style>
   .b1s { margin: 0; }
-  .b1s__stage { position: relative; aspect-ratio: 4 / 3; max-height: 82vh; width: 100%; overflow: hidden; }
+  .b1s__stage { position: relative; aspect-ratio: 16 / 9; max-height: 82vh; width: 100%; overflow: hidden; }
   @media (max-width: 640px) { .b1s__stage { aspect-ratio: 4 / 5; } }
   .b1s__canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
   .b1s__canvas:active { cursor: grabbing; }

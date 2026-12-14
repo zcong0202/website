@@ -727,3 +727,53 @@ html { overflow-x: hidden; }
 .proj.proj--ts .kr__two figcaption, .proj.proj--ts .kr__two figcaption b, .proj.proj--ts .kr__flow li b, .proj.proj--ts .kr__flow li span { font-size: var(--ts-s) !important; }
 .proj.proj--ts .rx__legend p { font-size: var(--ts-l) !important; }
 .proj.proj--ts .a1x__c .big, .proj.proj--ts .rx__sus { font-size: var(--ts-h1) !important; }   /* big live readouts on the H1 size, not a size of their own */
+
+/* Project summary as in the book (user 2026-12-14 "所有的project summary都要用跟作品集一样的字体 横线拉通 project summary作为标题可以跟其他标题一样大小"):
+   label styled like a step heading with the full-width rule; heading Kepler Light Italic (book "Subtitle — Italic", grey);
+   text Kepler Regular; quote Kepler Italic. 'kepler-std' is the Adobe Fonts web name; until a web kit is added, browsers fall back to Georgia. */
+.proj.proj--ts .story__summary .story__kicker { font-family: var(--sans); font-size: var(--ts-b); font-weight: 700; line-height: 1.3; letter-spacing: .06em; text-transform: uppercase; color: var(--text); border-top: 1px solid var(--rule); padding-top: 1.25rem; margin: 0 0 1rem; }
+.proj.proj--ts .story__summary h2 { font-family: 'kepler-std', 'Kepler Std', Georgia, serif; font-style: italic; font-weight: 300; font-size: var(--ts-h1); line-height: 1.3; color: var(--muted); margin: 0 0 1rem; }
+.proj.proj--ts .story__summary .story__sumtext p { font-family: 'kepler-std', 'Kepler Std', Georgia, serif; font-weight: 400; font-size: var(--ts-b); line-height: 1.6; }
+.proj.proj--ts .story__summary > blockquote { font-family: 'kepler-std', 'Kepler Std', Georgia, serif; font-style: italic; font-weight: 400; }
+.proj.proj--ts .story__summary > blockquote footer { font-family: var(--sans); font-style: normal; font-size: var(--ts-s) !important; }
+/* step figures: each panel wipes in from the left in turn (ProjectStory script; user 2026-12-14 "这个考虑做交互依次出现") */
+.story__seq img { clip-path: inset(0 calc(100% - var(--seq-x, 100%)) 0 0); transition: clip-path .7s ease; }
+/* project summary at the top, under the opening image (user 2026-12-14 "放在B前面 主图下面 开头就是project summary 每个项目都一样") */
+.story--top { padding-top: 1px; padding-bottom: 1px; }
+.story--top .story__summary { margin: 4rem 0 0; }
+/* section line above the top summary; one rule only (user 2026-12-14) */
+.story--top .story__section { font-family: var(--sans); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin: 0 0 1.25rem; }
+.proj .story--top .story__summary h2 { border-top: 0; padding-top: 0; }
+.story--top { margin-bottom: 5rem; }
+/* back link above the facts; smaller gap under the top summary (user 2026-12-14 "对齐 … 间距变小 其他项目也是") */
+.proj .closing .back { margin: 0 0 1.5rem; }
+.story--top { margin-bottom: 1.5rem; }
+.story--top + .statement, .story--top + section { margin-top: 0; }
+.story--top + * > :first-child { margin-top: 0; }
+.story--top + .story:not(.story--paper) > .story__step:first-child { margin-top: 0; }
+.story--top { margin-bottom: 2.5rem; }
+.story--top + * > :first-child.a1x { margin-top: 0 !important; }   /* the Porous explorer's own scoped margin */
+/* dark pages: no light band; figures, galleries and interactives on paper cards (user 2026-12-14 "Dark background") */
+.proj .story--paper, .proj:has(.c1show) .story--paper { background: none !important; color: inherit; }
+.proj:has(.c1show) .story--paper::before { display: none; }
+.story--paper :is(.story__fig, .story__embed, .gal) { --text: var(--pi); --muted: var(--pm); --rule: var(--pr); --accent: var(--pa); --paper: var(--pp); --bg: var(--pp); background: var(--pp); color: var(--pi); padding: 1.25rem; box-sizing: border-box; }
+.story--paper .story__row { align-items: stretch; }
+@media (max-width: 760px) { .story--paper :is(.story__fig, .story__embed, .gal) { padding: .75rem; } }
+.story--paper .story__vid { background: none; padding: 0; } .story--paper .story__vid video { mix-blend-mode: normal; }
+/* Galaxy form study: a line animation on black; on the light page it plays as a negative (black ground → page colour, hues kept) */
+.story__vid video[poster*="/galaxy-gate/video/form-study."] { filter: invert(1) hue-rotate(180deg); mix-blend-mode: multiply; }
+/* gap between story sections halved on every project (user 2026-12-14 "所有项目这个section都缩小到现在的一半") */
+.story__step { margin: 2.25rem 0; }   /* 36 px (user 2026-12-14 "全站节间距缩到36") */
+.proj--ts .story__step { margin: 2.25rem 0; }
+.story__step > :last-child { margin-bottom: 0 !important; }   /* so the gap between sections is the 36 px above, not a figure's own 48 px bottom margin */
+/* same 36 px gap on the pages built differently: Katsura's rebuild blocks and Riyadh's statement and explorer */
+.proj .kr.kr { margin-bottom: 2.25rem; gap: 2.25rem; }
+.proj .statement { margin-bottom: 2.25rem; }
+.proj section.interactive { margin-bottom: 2.25rem; }
+.proj section.interactive > :last-child { margin-bottom: 0 !important; }
+.proj section.interactive + .closing { margin-top: 0; }
+/* subsections (2.1, 2.2 …): a rule between them like the sections, and the same 36 px above it on every project
+   (user 2026-12-14 "字节2.1 2.2之间也加横线 这个间距全部统一掉 都是36 所有项目"); the first subsection under a section head has none */
+.story__step .story__sub ~ .story__sub, .proj--ts .story__step .story__sub ~ .story__sub { border-top: 1px solid var(--rule); padding-top: .8rem; margin-top: 2.25rem; }
+.story__step > :has(+ .story__sub ~ .story__sub), .story__step > :has(+ .story__sub) { margin-bottom: 0 !important; }
+.cvlink + .cvlink--film { margin-top: .35rem; }   /* film line sits right under the Experience line */

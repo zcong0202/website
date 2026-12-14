@@ -100,6 +100,7 @@ const base = '/projects/porous-city/map';
 </div>
 
 <script>
+  import { STEP, HOLD } from '../../scripts/rhythm';
   type Well = { n: number; top: [number, number]; perm: [number, number]; clay: number; th: number; sq?: number };
   type Square = { ring: [number, number][]; wells: Well[] };
 
@@ -398,6 +399,19 @@ const base = '/projects/porous-city/map';
       root.querySelectorAll<HTMLButtonElement>('[data-layer]').forEach((b) => b.addEventListener('click', () => {
         const c = root.querySelector(`[data-card="${b.dataset.layer}"]`); if (c) c.setAttribute('aria-pressed', b.getAttribute('aria-pressed')!);
       }));
+      // plays once by itself when the map is in view: the three cards' layers lay down one after another
+      // (user 2026-12-14 "所有的叠图除了点换之外 scroll到这个页面的时候要自动播放"); any click on a card or layer stops it
+      {
+        const cards = [...root.querySelectorAll<HTMLButtonElement>('[data-card]')];
+        let touched = false, played = false;
+        root.querySelectorAll('[data-card], [data-layer]').forEach((b) => b.addEventListener('pointerdown', () => (touched = true)));
+        const play = () => {
+          if (played || touched) return; played = true;
+          cards.forEach((c) => c.getAttribute('aria-pressed') === 'true' && c.click());
+          cards.forEach((c, i) => setTimeout(() => { if (!touched && c.getAttribute('aria-pressed') !== 'true') c.click(); }, 700 + i * STEP));
+        };
+        map.once('idle', () => new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); play(); } }, { threshold: 0.5 }).observe(root.querySelector('.a1x__cards')!));
+      }
       const sv = $<HTMLInputElement>('input[data-f="v"]');
       const sf = $<HTMLInputElement>('input[data-f="f"]');
       const siteP: { v: number; f: number }[] = [];

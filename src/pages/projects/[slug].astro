@@ -15,6 +15,10 @@ import A2Layers from '../../components/interactive/A2Layers.astro';
 import A2Protos from '../../components/interactive/A2Protos.astro';
 
 import B1Scales from '../../components/interactive/B1Scales.astro';
+import A3Layers from '../../components/interactive/A3Layers.astro';
+import A3Overlay from '../../components/interactive/A3Overlay.astro';
+import A3Restore from '../../components/interactive/A3Restore.astro';
+import ProjectSummary from '../../components/ProjectSummary.astro';
 import { stories } from '../../data/stories.js';
 import { projects, sections } from '../../data/projects.js';
 import { siteLetter } from '../../data/web-projects.js';
@@ -59,13 +63,15 @@ const cvLink = { 'panda-window': ['Professional practice, TIANHUA Architecture P
     </section>
     )}
 
-    <section class="statement">
+    {/* the section line sits above the summary, and the summary replaces the question and its subtitle
+         (user 2026-12-14 marked-up screenshot, "其他项目也统一") */}
+    {stories[p.slug]?.summary ? <ProjectSummary summary={stories[p.slug].summary} kicker={`${label} · ${Year}`} /> : <section class="statement">
       <p class="kicker">{label} · {Year}</p>
       <!-- Narrative rhythm after Slowing by Design: the book's question as a large line that
            slides in on scroll, the second subtitle line below it as plain text. -->
       <p class="question reveal">{p.subtitle[0]}</p>
       {p.subtitle[1] && <p class="sub">{p.subtitle[1]}</p>}
-    </section>
+    </section>}
 
     {/* C1: the 3D station and the LED strip under it, as the page's core piece right under the statement (user 2026-12-14 "变成一个核心展示区而不是放在最下面") */}
     {p.slug === 'breathing-light' && <section class="c1show"><C1Station /><C1Light align /></section>}
@@ -76,25 +82,21 @@ const cvLink = { 'panda-window': ['Professional practice, TIANHUA Architecture P
     {p.slug === 'dragon-scales' && <section class="interactive interactive--lead"><B1Scales /></section>}
     {p.slug === 'green-dream' && <section class="interactive interactive--lead"><C3Plan /></section>}
     {p.rebuild && <KatsuraRebuild />}
-    {stories[p.slug] && <ProjectStory story={stories[p.slug]} light={light} paper={!light && theme ? theme : undefined}>{p.slug === 'galaxy-gate' && <B2Cladding slot="embed" />}{p.slug === 'rethinking-fortification' && <A2Layers slot="embed" />}{p.slug === 'rethinking-fortification' && <A2Protos slot="embed2" />}{p.slug === 'cloud-nest' && <B3Nest slot="embed" />}{p.slug === 'cloud-nest' && <B3Build slot="embed2" />}</ProjectStory>}
+    {stories[p.slug] && <ProjectStory story={stories[p.slug]} light={light} paper={!light && theme ? theme : undefined} summary={false}>{p.slug === 'panda-window' && <A3Layers slot="embed" />}{p.slug === 'panda-window' && <A3Overlay slot="embed2" />}{p.slug === 'panda-window' && <A3Restore slot="embed3" />}{p.slug === 'galaxy-gate' && <B2Cladding slot="embed" />}{p.slug === 'rethinking-fortification' && <A2Layers slot="embed" />}{p.slug === 'rethinking-fortification' && <A2Protos slot="embed2" />}{p.slug === 'cloud-nest' && <B3Nest slot="embed" />}{p.slug === 'cloud-nest' && <B3Build slot="embed2" />}</ProjectStory>}
 
 
     <section class="closing">
       <div>
-        <h2 class="lower">{p.title}</h2>
+        {/* back link first, on the left above the facts (user 2026-12-14) */}
+        <p class="meta back"><a href="/">← All projects</a></p>
+        {/* no project title here: it already heads the page (user 2026-12-14) */}
         <dl class="facts">
           {Object.entries(rest).map(([k, v]) => (<><dt>{k}</dt><dd>{v}</dd></>))}
         </dl>
         {cvLink && <p class="cvlink">{cvLink[0]} · <a href={`/cv/#${cvLink[1]}`}>In Experience →</a></p>}
-      </div>
-      <div>
-        {film && (
-          <>
-            <h2 class="lower">media</h2>
-            <p class="meta"><a href={`/media/${film.slug}/`}>{film.title} on its own page →</a></p>
-          </>
-        )}
-        <p class="meta back"><a href="/">← All projects</a></p>
+        {/* the film link is one more line in the same style, last on the left, in place of the
+            separate "media" heading on the right (user 2026-12-14 "这个media的形式有些突兀可以放到左侧最下面 看看怎么统一") */}
+        {film && <p class="cvlink cvlink--film">Film: {film.title} · <a href={`/media/${film.slug}/`}>In Media →</a></p>}
       </div>
     </section>
   </article>

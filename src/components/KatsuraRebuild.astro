@@ -13,13 +13,12 @@ const views = [
 ---
 <section class="kr">
   <header class="kr__head">
-    <h2 class="lower">rebuilding the villa: roof, ground and gaps</h2>
+    <h2 class="story__h"><span>1</span> Rebuilding the villa: roof, ground and gaps</h2>
   </header>
 
   <!-- 1 -->
   <div class="kr__step">
-    <p class="kr__no">1</p>
-    <h3>From above: the roof by drone, tested at Mii-dera</h3>
+        <h3 class="story__h3"><span>1.1</span> From above: the roof by drone, tested at Mii-dera</h3>
     <div class="kr__two">
       <figure><img src={`${R}/cameras-solved.jpg`} alt="Solved drone camera positions above the Mii-dera roof" loading="lazy" />
         <figcaption><b>Cameras solved</b> 139 photos, one arrow each; 106,628 tie points</figcaption></figure>
@@ -41,8 +40,7 @@ const views = [
 
   <!-- 2 -->
   <div class="kr__step">
-    <p class="kr__no">2</p>
-    <h3>At eye level: the ground by 360° camera, Katsura</h3>
+        <h3 class="story__h3"><span>1.2</span> At eye level: the ground by 360° camera, Katsura</h3>
     <figure class="kr__wide"><img src={`${R}/pano-360.jpg`} alt="One 360-degree photo of the Katsura garden, unwrapped" loading="lazy" />
       <figcaption><b>One 360° photo, unwrapped</b> Every direction at eye level; roofs only from below. Frames mark views A to D; people blurred</figcaption></figure>
     <div class="kr__four">
@@ -67,8 +65,7 @@ const views = [
 
   <!-- 3 -->
   <div class="kr__step">
-    <p class="kr__no">3</p>
-    <h3>What eye level misses: roof and gaps by hand</h3>
+        <h3 class="story__h3"><span>1.3</span> What eye level misses: roof and gaps by hand</h3>
     <div class="kr__two">
       <figure><img src={`${R}/completed-model.jpg`} alt="The completed model of the Koshoin" loading="lazy" />
         <figcaption><b>The completed model</b> Scan, hand-modeled parts and library trees</figcaption></figure>
@@ -84,7 +81,7 @@ const views = [
 
   <!-- Steps 1 to 3 -->
   <div class="kr__step">
-    <h3>Steps 1 to 3: from capture to model</h3>
+    <h3 class="story__h3"><span>1.4</span> Steps 1 to 3: from capture to model</h3>
     <ol class="kr__flow">
       <li><b>Capture</b><span>DJI drone and Insta360 camera</span><span>139 drone photos; 244 panoramas, 5760 × 2880</span></li>
       <li><b>Reconstruct</b><span>Agisoft Metashape</span><span>7 textured meshes, 4096 px maps</span></li>
@@ -96,7 +93,12 @@ const views = [
 
 <style>
   .kr { max-width: 72rem; margin: 0 auto 6rem; display: grid; gap: 5rem; }
-  .kr__head h2 { margin: 0; }
+  .kr__head h2 { margin: 0 !important; }
+  /* headings as on every other project: "1 TITLE" with a rule, sub-steps "1.1 TITLE", a rule between sub-steps
+     (user 2026-12-14 "katura villa文字跟章节没有跟其他项目统一") */
+  .kr__head + .kr__step { margin-top: -1.25rem; }
+  .kr__step > h3.story__h3 { margin: 0 !important; }
+  .kr__step + .kr__step { border-top: 1px solid var(--rule); padding-top: .8rem; }
   .kr__step { display: grid; gap: 1.5rem; }
   .kr__no { margin: 0; font: 500 .8rem var(--mono); color: #ff5a36; letter-spacing: .08em; }
   .kr__step h3 { margin: -1rem 0 .5rem; font: 600 1.25rem/1.3 var(--sans); letter-spacing: -0.005em; }

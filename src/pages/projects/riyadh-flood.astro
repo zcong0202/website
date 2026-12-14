@@ -32,7 +32,7 @@ const facts = {
 
     <section class="closing">
       <div>
-        <h2 class="lower">Riyadh Flood Susceptibility</h2>
+        <p class="meta back"><a href="/">← All projects</a></p>
         <dl class="facts">
           {Object.entries(facts).map(([k, v]) => (<><dt>{k}</dt><dd set:html={v} /></>))}
         </dl>
@@ -41,7 +41,6 @@ const facts = {
       <div>
         <h2 class="lower">publications</h2>
         <p class="meta"><a href="/publications/">Two papers on this work →</a></p>
-        <p class="meta back"><a href="/">← All projects</a></p>
       </div>
     </section>
   </article>

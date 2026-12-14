@@ -28,7 +28,7 @@ export const projects = [
     slug: 'panda-window', code: 'A3', title: 'Panda Window',
     subtitle: ['Could one species shape a whole park?', 'Its habitat needs decide where people build, where forest returns and where visitors walk.'],
     info: { Year: '2020', Role: 'Co-designer, concept to schematic design', Type: 'Design proposal', Place: 'Longquan Mountain, Chengdu, China', Affiliation: 'THLA (Tianhua Landscape)', Client: 'Longquan Mountain Urban Forest Park Co.', Collaboration: 'Jie Xu, Jieping Wang' },
-    theme: { bg: '#10180f', bg2: '#1f2d1c', text: '#e9efe3', muted: '#a3b29b', accent: '#b8d27a' },
+    theme: { bg: '#eef1e7', bg2: '#d8e0cb', text: '#18231a', muted: '#566550', accent: '#4c7a2b' }, /* whole page light in the project's own hue, one background (user 2026-12-14 "整页该浅色吧") */
   },
   {
     slug: 'dragon-scales', code: 'B1', title: 'Dragon Scales',
@@ -40,7 +40,7 @@ export const projects = [
     slug: 'galaxy-gate', code: 'B2', title: 'Galaxy Gate',
     subtitle: ['A galaxy’s swirl, slowed into a gate.', 'One 7 m ring, turned in 15° steps, becomes fifteen ring beams and a perforated skin.'],
     info: { Year: '2021', Role: 'Co-designer, concept to schematic design', Type: 'Pedestrian bridge landing, design proposal', Place: 'Zhuguang Financial City, Guangzhou, China', Affiliation: 'THLA (Tianhua Landscape)', Client: 'Zhuguang Group', Collaboration: 'Ramboll Studio Dreiseitl' },
-    theme: { bg: '#1a1210', bg2: '#33221b', text: '#f3e8e0', muted: '#bfa898', accent: '#e0955f' },
+    theme: { bg: '#f5eee8', bg2: '#e5d5c8', text: '#2a1a14', muted: '#715b4d', accent: '#b25a26' }, /* whole page light in the project's own hue, one background (user 2026-12-14 "整页该浅色吧") */
   },
   {
     slug: 'cloud-nest', code: 'B3', title: 'Cloud Nest', film: 'cloud-nest',
@@ -54,6 +54,7 @@ export const projects = [
   },
   {
     slug: 'katsura', code: 'C2', title: 'Katsura Mystery', film: 'katsura',
+    theme: { bg: '#f3efe7', bg2: '#e2d9c9', text: '#231d15', muted: '#6b604f', accent: '#5f8a3a' }, /* whole page light in the project's own hue, one background (user 2026-12-14 "整页该浅色吧") */  // the film page keeps its dark theme (films.js)
     subtitle: ['Can a photograph published in 1960 be walked into again?', 'The villa is captured in 3D, read against Ishimoto’s frames and put back on the page with augmented reality.'],
     info: { Year: '2019', Role: 'Research assistant, data collection to analysis', Type: 'Research project (Digital Heritage)', Place: 'Katsura Imperial Villa, Kyoto, Japan', Affiliation: 'MIT Computation Design Lab', Faculty: 'Takehiko Nagakura', Collaboration: 'Mingya Hsu' },
     // 'Rebuilding the villa' section from portfolio C2 p2 (user 2026-12-11); the Koshoin point cloud was dropped.

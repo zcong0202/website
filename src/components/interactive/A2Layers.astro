@@ -55,6 +55,7 @@ const items = [
 </figure>
 
 <script>
+  import { STEP, HOLD } from '../../scripts/rhythm';
   // offsets (% of the axon height) when the layers are pushed together: each band slides down onto the next
   const SHUT: Record<string, number> = { program: 20, circulation: 11, existing: 0 };
   const ORDER = ['existing', 'circulation', 'program', ''];
@@ -72,7 +73,7 @@ const items = [
     const stopAuto = () => { manual = true; if (timer) { clearInterval(timer); timer = undefined; } };
     const auto = () => {
       if (timer || manual) return;
-      timer = window.setInterval(() => { k = (k + 1) % ORDER.length; focus(ORDER[k]); }, 2800);
+      timer = window.setInterval(() => { k = (k + 1) % ORDER.length; focus(ORDER[k]); }, STEP);
     };
 
     btns.forEach((b) => {
@@ -117,7 +118,7 @@ const items = [
   .a2l__labels { position: relative; list-style: none; margin: 0; padding: 0; align-self: stretch; }
   .a2l__labels li { position: absolute; left: 0; right: 0; transform: translateY(-50%); transition: top 1.4s cubic-bezier(.2,.7,.2,1), opacity .4s; }
   .a2l:not(.a2l--open) .a2l__labels li { opacity: 0; }
-  .a2l__btn { position: relative; display: block; width: 100%; max-width: 19rem; padding: .3rem 0 .3rem .9rem; border-left: 2px solid var(--rule) !important; font-size: .9rem; line-height: 1.4; }
+  .a2l__btn { position: relative; display: block; width: 100%; max-width: 19rem; padding: .3rem 0 .3rem 1.25rem !important; border-left: 2px solid var(--rule) !important;   /* gap between rule and text (user 2026-12-14 "竖线跟文字间距拉大"); !important: a global button reset zeroed it */ font-size: .9rem; line-height: 1.4; }
   .a2l__btn strong { display: block; font-weight: 600; }
   .a2l__btn span { color: var(--muted); }
   /* leader line back to the layer, as in the book */
@@ -152,6 +153,7 @@ const items = [
     .a2l__btn { max-width: none; }
     .a2l__btn::before, .a2l__btn::after { display: none; }
     .a2l__prog { border-left: 0; padding-left: 0; }
+    .a2l__btn { padding-left: 1rem !important; }
     .a2l__node { width: min(18rem, 70%); }
   }
 </style>

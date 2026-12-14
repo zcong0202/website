@@ -1,0 +1,111 @@
+---
+// Panda Window: the aerial with one layer's labels at a time, 1 → 4 in turn; the four layer plans below pick a layer
+// (user 2026-12-14 "前面标注太多 是不是可以考虑1,2,3,4依次轮换显示到那个图上标注 … 点下面的1,2,3,4图的时候 主画面显示对应位置").
+// Label text: final book p30 (AUS_Portfolio_Book_v03_2026-12-14). Points: measured on the book figure; plan points: A3 p11 v14 data.
+// Assets: tools/panda_interactive/build_assets.py (aerial without labels, same framing as the book figure).
+const B = '/projects/panda-window/interactive/';
+const layers = [
+  { n: 1, name: 'Water', c: 'rgb(40,150,200)', img: 'layer1.jpg', pts: [
+    { k: 'A', t: 'Entrance wetland', d: 'Widened to store and clean runoff', x: 30.45, y: 71.02, px: 71.66, py: 80.82 },
+    { k: 'B', t: 'Stream corridor', d: 'Slope runoff joins one stream', x: 48.8, y: 52.44, px: 44.41, py: 67.14 } ] },
+  { n: 2, name: 'Planting', c: 'rgb(60,150,70)', img: 'layer2.jpg', pts: [
+    { k: 'C', t: 'Blooming forest', d: 'Flowering trees at the entrance', x: 51.88, y: 58.36, px: 72.58, py: 71.31 },
+    { k: 'D', t: 'Orchard', d: 'Fruit trees below the village', x: 60.69, y: 42.28, px: 50.07, py: 54.33 } ] },
+  { n: 3, name: 'Panda gardens', c: 'rgb(20,110,80)', img: 'layer3.jpg', pts: [
+    { k: 'E', t: 'Wetland garden', d: 'Flat ground beside stored water', side: 'l', x: 37.34, y: 57.98, px: 60.2, py: 60.96 },
+    { k: 'F', t: 'Forest garden', d: 'Beside the panda village', x: 53.31, y: 54.13, px: 39.17, py: 40.43 },
+    { k: 'H', t: 'Valley garden', d: 'Southeast slopes with flowing water', x: 63.06, y: 26.61, px: 28.53, py: 34.11 },
+    { k: 'G', t: 'Bamboo garden', d: 'Southwest slopes in the bamboo forest', x: 64.75, y: 35.51, px: 32.88, py: 19.9 } ] },
+  { n: 4, name: 'Landscape features', c: 'rgb(230,140,30)', img: 'layer4.jpg', pts: [
+    { k: 'I', t: 'Wetland boardwalk', d: 'A deck across the entrance wetland', x: 38.78, y: 73.63, px: 71.83, py: 77.0 },
+    { k: 'J', t: 'Ring walkway', d: 'Raised loop over the gardens', x: 67.85, y: 19.83, px: 11.81, py: 40.67 } ] },
+];
+---
+<div class="a3l" data-a3l>
+  <div class="a3l__stage">
+    <img class="a3l__aerial" src={`${B}aerial.jpg`} alt="Aerial view of Panda Forest Park, a valley of forest with the entrance wetland, stream, orchard, panda village and gardens" loading="lazy" decoding="async" />
+    {layers.map((L, i) => (
+      <div class="a3l__layer" data-i={i} style={`--c:${L.c}`} aria-hidden={i === 0 ? 'false' : 'true'}>
+        {L.pts.map((p) => (
+          <div class={`a3l__pt ${(p.side ?? (p.x > 60 ? 'l' : 'r')) === 'l' ? 'a3l__pt--l' : ''}`} style={`left:${p.x}%;top:${p.y}%`}>
+            <i class="a3l__dot"></i>
+            <span class="a3l__lab"><b class="a3l__key">{p.k}</b><span><strong>{p.t}</strong><small>{p.d}</small></span></span>
+          </div>
+        ))}
+      </div>
+    ))}
+  </div>
+  {/* phones: the aerial keeps only the lettered points; the current layer's labels are listed under it */}
+  {layers.map((L, i) => (
+    <ul class="a3l__list" data-i={i} style={`--c:${L.c}`} aria-hidden={i === 0 ? 'false' : 'true'}>
+      {L.pts.map((p) => <li><b class="a3l__key">{p.k}</b><span><strong>{p.t}</strong> {p.d}</span></li>)}
+    </ul>
+  ))}
+  <div class="a3l__plans" role="tablist" aria-label="Layers">
+    {layers.map((L, i) => (
+      <button type="button" role="tab" class="a3l__plan" data-i={i} aria-selected={i === 0 ? 'true' : 'false'} style={`--c:${L.c}`}>
+        <span class="a3l__pimg">
+          <img src={`${B}${L.img}`} alt={`Layer plan ${L.n}: ${L.name.toLowerCase()}`} loading="lazy" decoding="async" />
+          {L.pts.map((p) => <span class="a3l__pk" style={`left:${p.px}%;top:${p.py}%`}><i></i>{p.k}</span>)}
+        </span>
+        <span class="a3l__pname"><b>{L.n}</b>{L.name}</span>
+      </button>
+    ))}
+  </div>
+</div>
+
+<style>
+  .a3l__stage { position: relative; overflow: hidden; }
+  .a3l__aerial { display: block; width: 100%; height: auto; }
+  .a3l__layer { position: absolute; inset: 0; opacity: 0; transition: opacity .5s ease; pointer-events: none; }
+  .a3l__layer[aria-hidden='false'] { opacity: 1; }
+  .a3l__pt { position: absolute; width: 0; height: 0; }
+  .a3l__dot { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: var(--c); border: 3px solid #fff; box-sizing: border-box; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
+  .a3l__lab { position: absolute; left: 14px; top: -14px; display: flex; gap: .5rem; align-items: flex-start; color: #fff; text-shadow: 0 0 6px rgba(0,0,0,.85), 0 0 2px rgba(0,0,0,.9); white-space: nowrap; }
+  .a3l__pt--l .a3l__lab { left: auto; right: 14px; flex-direction: row-reverse; text-align: right; }
+  .a3l__key { flex: none; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--c); color: #fff; font-size: .875rem; font-weight: 700; text-shadow: none; }
+  .a3l__lab strong { display: block; font-size: 1.125rem; font-weight: 700; line-height: 1.3; }
+  .a3l__lab small { display: block; font-size: .875rem; line-height: 1.4; }
+  .a3l__plans { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem; margin-top: 1.5rem; }
+  .a3l__plan { position: relative; display: block; padding: 0 0 .5rem; border: 0; border-bottom: 3px solid transparent; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color .3s; }   /* no opacity: it would stop the plan's white from multiplying into the page */
+  .a3l__plan .a3l__pname { color: var(--muted); transition: color .3s; }
+  .a3l__plan:hover .a3l__pname, .a3l__plan[aria-selected='true'] .a3l__pname { color: var(--text); }
+  .a3l__plan[aria-selected='true'] { border-bottom-color: var(--c); }
+  .a3l__plan + .a3l__plan::before { content: '+'; position: absolute; left: -1.4rem; top: 38%; font-size: 1.125rem; opacity: .7; }
+  .a3l__pimg { position: relative; display: block; }
+  .a3l__pimg img { display: block; width: 100%; aspect-ratio: 642 / 492; object-fit: contain; mix-blend-mode: multiply; }
+  .a3l__pk { position: absolute; transform: translate(-50%, -50%); width: 1.4rem; height: 1.4rem; margin: -.9rem 0 0 .9rem; display: grid; place-items: center; border-radius: 50%; background: var(--c); color: #fff; font-size: .75rem; font-weight: 700; }
+  .a3l__pk i { position: absolute; left: -.55rem; bottom: -.55rem; width: 8px; height: 8px; border-radius: 50%; background: var(--c); border: 2px solid #fff; }
+  .a3l__pname { display: flex; gap: .5rem; align-items: center; margin-top: .5rem; font-size: 1.125rem; font-weight: 700; }
+  .a3l__pname b { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--c); color: #fff; font-size: .875rem; }
+  .a3l__list { display: none; }
+  @media (max-width: 760px) {
+    .a3l__lab > span { display: none; }
+    .a3l__list[aria-hidden='false'] { display: grid; gap: .4rem; margin: .75rem 0 0; padding: 0; list-style: none; font-size: .875rem; line-height: 1.4; }
+    .a3l__list li { display: flex; gap: .5rem; align-items: flex-start; }
+    .a3l__plans { grid-template-columns: repeat(2, 1fr); gap: 1rem 1.5rem; }
+    .a3l__plan + .a3l__plan::before { display: none; }
+    .a3l__pname { font-size: .875rem; }
+    .a3l__key { width: 1.2rem; height: 1.2rem; font-size: .75rem; }
+  }
+</style>
+
+<script>
+  import { STEP, HOLD } from '../../scripts/rhythm';
+  document.querySelectorAll<HTMLElement>('[data-a3l]').forEach((root) => {
+    const layers = [...root.querySelectorAll<HTMLElement>('.a3l__layer')];
+    const lists = [...root.querySelectorAll<HTMLElement>('.a3l__list')];
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('.a3l__plan')];
+    let cur = 0, timer = 0, auto = true;   // plays even with reduced motion (only fades); this machine reports it (user 2026-12-14 "要自动播放")
+    const show = (i: number) => {
+      cur = i;
+      [...layers, ...lists].forEach((l) => l.setAttribute('aria-hidden', +l.dataset.i! === i ? 'false' : 'true'));
+      tabs.forEach((t, j) => t.setAttribute('aria-selected', j === i ? 'true' : 'false'));
+    };
+    const stop = () => { clearInterval(timer); timer = 0; };
+    const start = () => { if (auto && !timer) timer = window.setInterval(() => show((cur + 1) % layers.length), STEP); };
+    let seen = false, hold = 0; // a pick holds 8 s, then the loop carries on from there (user 2026-12-14 "自动轮换效果没了")
+    tabs.forEach((t, j) => t.addEventListener('click', () => { stop(); show(j); auto = false; clearTimeout(hold); hold = window.setTimeout(() => { auto = true; if (seen) start(); }, HOLD); }));
+    new IntersectionObserver((es) => es.forEach((e) => { seen = e.isIntersecting; seen ? start() : stop(); }), { threshold: 0.4 }).observe(root);
+  });
+</script>

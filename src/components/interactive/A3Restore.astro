@@ -1,0 +1,107 @@
+---
+// Panda Window 2.3: two sections step through year 0, 5 and 15 in one place, and each answers its zone on the map:
+// the stream corridor section lights the corridor line (2), the hill meadow section lights the forest-hub points (1)
+// (user 2026-12-14 "stream corridor hill meadow要跟右侧图的线和点形成交互对应"; succession charts dropped).
+// Plays by itself when scrolled into view: both sections step 0 → 5 → 15 together while the map lights the corridor
+// (title 1 highlighted), then again with the forest hubs (title 2); a click picks (user 2026-12-14 "左右两个同步切换 …
+// 左侧对应标题高亮 stream corridor 是1 hill是2"; the map labels' digits were swapped to match: swap_zone_numbers.py).
+// Assets: tools/panda_interactive/build_restore.py, build_zones.py. Text as in the book figure.
+const B = '/projects/panda-window/interactive/';
+const years = ['Existing condition', '5 years later', '15 years later'];
+const secs = [
+  { k: 'a', z: 'cor', n: 1, t: 'Stream corridor', d: ['', 'Wetland planting; grass swales collect water.', 'Native canopy trees build ecological resilience.'] },
+  { k: 'b', z: 'hub', n: 2, t: 'Hill meadow', d: ['', 'Pioneer ground cover enriches the bare soil.', 'Canopy trees expand patches; open meadows stay.'] },
+];
+---
+<div class="a3r" data-a3r>
+  {secs.map((s, j) => (
+    <button type="button" class="a3r__sec" data-s={j} aria-pressed={j === 0 ? 'true' : 'false'}>
+      <span class="a3r__t"><b class="a3r__n">{s.n}</b>{s.t}</span>
+      <span class="a3r__frame">
+        {years.map((y, i) => <img src={`${B}sec${s.k}${i}.jpg`} alt={`${s.t}, ${y.toLowerCase()}${s.d[i] ? ': ' + s.d[i] : ''}`} loading="lazy" decoding="async" data-i={i} />)}
+      </span>
+      <span class="a3r__d">{s.d.map((d, i) => <span data-i={i}>{d}</span>)}</span>
+    </button>
+  ))}
+  <div class="a3r__map">
+    <span class="a3r__t">Two restoration zones</span>
+    <span class="a3r__mapimg">
+      <img class="a3r__base" src={`${B}zmap.jpg`} alt="Two restoration zones: 1 green corridor along the stream valley, 2 native planting around forest hubs" loading="lazy" decoding="async" />
+      {secs.map((s, j) => <img class="a3r__hl" src={`${B}z${s.z}.jpg`} alt="" aria-hidden="true" loading="lazy" decoding="async" data-s={j} />)}
+    </span>
+  </div>
+  <div class="a3r__years" role="tablist" aria-label="Years">
+    {years.map((y, i) => <button type="button" role="tab" data-i={i}>{y}</button>)}
+  </div>
+</div>
+
+<style>
+  .a3r { display: grid; grid-template-columns: 1fr 1fr 1.15fr; grid-template-rows: auto auto; gap: 1rem 2rem; align-items: stretch; }
+  .a3r__sec { display: flex; flex-direction: column; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+  /* dim the section not in focus piece by piece: opacity on the whole button would cut its images off the page
+     colour (multiply then blends with nothing and the white ground shows; user 2026-12-14 "白色背景去一下") */
+  .a3r__sec :is(.a3r__t, .a3r__d) { transition: opacity .5s; }
+  .a3r__sec:not([aria-pressed='true']) .a3r__t { opacity: .4; }
+  .a3r__t { display: flex; align-items: center; gap: .5rem; margin: 0 0 .75rem; font-weight: 700; font-size: .875rem; }
+  .a3r__n { display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: #2a9a3c; color: #fff; font-size: .75rem; }
+  .a3r__sec[data-s='0'] .a3r__n { background: #0f7a35; }   /* the label colours on the map */
+  /* both sections share one frame shape and sit on its bottom edge, so their ground lines align */
+  .a3r__frame { position: relative; display: block; aspect-ratio: 1200 / 437; margin-top: auto; }
+  .a3r__frame img { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; mix-blend-mode: multiply; opacity: 0; transition: opacity .8s ease; }
+  .a3r__frame img.on { opacity: 1; }
+  .a3r__d { position: relative; display: block; min-height: 2.8em; margin-top: .5rem; font-size: .875rem; line-height: 1.4; }
+  .a3r__d span { position: absolute; inset: 0 0 auto; opacity: 0; transition: opacity .4s; }
+  .a3r__d span.on { opacity: 1; }
+  .a3r__map { grid-column: 3; display: flex; flex-direction: column; cursor: pointer; }
+  .a3r__mapimg { position: relative; display: block; aspect-ratio: 1319 / 769; margin-top: auto; }
+  .a3r__mapimg img { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: multiply; transition: opacity .6s; }
+  .a3r__base { opacity: .3; }
+  .a3r__hl { opacity: 0; }
+  .a3r__hl.on { opacity: 1; }
+  /* the year line runs under all three, below the map (user 2026-12-14 "对其线下移") */
+  .a3r__years { grid-column: 1 / -1; display: flex; gap: 1.5rem; align-self: end; border-top: 1px solid var(--rule); padding-top: .6rem; }
+  .a3r__years button { padding: 0; border: 0; background: none; font: inherit; font-size: .875rem; color: var(--muted); cursor: pointer; }
+  .a3r__years button[aria-selected='true'] { color: var(--accent); font-weight: 700; }
+  @media (max-width: 760px) {
+    .a3r { grid-template-columns: 1fr 1fr; }
+    .a3r__map { grid-column: 1 / -1; }
+    .a3r__years { grid-column: 1 / -1; gap: 1rem; }
+    .a3r__t, .a3r__d, .a3r__years button { font-size: .75rem; }
+  }
+</style>
+
+<script>
+  import { STEP, HOLD } from '../../scripts/rhythm';
+  document.querySelectorAll<HTMLElement>('[data-a3r]').forEach((root) => {
+    const secs = [...root.querySelectorAll<HTMLElement>('.a3r__sec')];
+    const hls = [...root.querySelectorAll<HTMLElement>('.a3r__hl')];
+    const tabs = [...root.querySelectorAll<HTMLElement>('.a3r__years button')];
+    let s = 0, y = 0, timer = 0, stopped = false;
+    const show = () => {
+      secs.forEach((el, j) => {
+        el.setAttribute('aria-pressed', j === s ? 'true' : 'false');
+        // both sections show the same year
+        el.querySelectorAll<HTMLElement>('[data-i]').forEach((x) => x.classList.toggle('on', +x.dataset.i! === y));
+      });
+      hls.forEach((h, j) => h.classList.toggle('on', j === s));
+      tabs.forEach((t, i) => t.setAttribute('aria-selected', i === y ? 'true' : 'false'));
+    };
+    const tick = () => {
+      show();
+      timer = window.setTimeout(() => { if (++y > 2) { y = 0; s = 1 - s; } tick(); }, STEP);
+    };
+    let seen = false, hold = 0; // a pick holds 8 s, then the loop carries on from there (user 2026-12-14 "自动轮换效果没了")
+    const pick = (fn: () => void) => { stopped = true; clearTimeout(timer); clearTimeout(hold); fn(); show();
+      hold = window.setTimeout(() => { stopped = false; if (seen) { clearTimeout(timer); timer = window.setTimeout(() => { if (++y > 2) { y = 0; s = 1 - s; } tick(); }, 0); } }, HOLD); };
+    secs.forEach((el, j) => el.addEventListener('click', () => pick(() => { s = j; })));
+    root.querySelector('.a3r__map')!.addEventListener('click', () => pick(() => { s = 1 - s; }));
+    tabs.forEach((t, i) => t.addEventListener('click', () => pick(() => { y = i; })));
+    show();
+    // plays whenever it comes into view (also with reduced motion: only fades, nothing moves; user 2026-12-14 "要自动播放")
+    new IntersectionObserver((es) => es.forEach((e) => {
+      clearTimeout(timer);
+      seen = e.isIntersecting;
+      if (e.isIntersecting && !stopped) timer = window.setTimeout(tick, 400);
+    }), { threshold: 0.4 }).observe(root);
+  });
+</script>

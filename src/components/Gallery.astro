@@ -38,6 +38,7 @@ const { items, label = 'Photos' } = Astro.props;
 </style>
 
 <script>
+  import { STEP, HOLD } from '../scripts/rhythm';
   document.querySelectorAll<HTMLElement>('.gal').forEach((gal) => {
     const track = gal.querySelector<HTMLElement>('.gal__track')!;
     const slides = [...gal.querySelectorAll<HTMLElement>('.gal__slide')];
@@ -67,5 +68,17 @@ const { items, label = 'Photos' } = Astro.props;
     const up = () => { if (!down) return; down = false; track.classList.remove('drag'); go(cur()); };
     track.addEventListener('pointerup', up); track.addEventListener('pointercancel', up);
     update();
+    // plays by itself while in view: one photo every STEP (3 s), back to the first after the last
+    // (user 2026-12-14 "动态切换3秒一个 green dream也一样"); a click, key, drag or sideways swipe pauses it for HOLD
+    let timer = 0, seen = false, hands = false, hold = 0;
+    const run = () => { clearInterval(timer); if (seen && !hands) timer = window.setInterval(() => { const i = cur(); go(i >= slides.length - 1 || next.disabled ? 0 : i + 1); }, STEP); };
+    const halt = () => { hands = true; clearInterval(timer); clearTimeout(hold); hold = window.setTimeout(() => { hands = false; run(); }, HOLD); };
+    gal.addEventListener('click', halt); gal.addEventListener('keydown', halt);
+    track.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') halt(); });
+    track.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) halt(); }, { passive: true });
+    let tx = 0, ty = 0;
+    track.addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+    track.addEventListener('touchmove', (e) => { if (Math.abs(e.touches[0].clientX - tx) > Math.abs(e.touches[0].clientY - ty) + 8) halt(); }, { passive: true });
+    new IntersectionObserver((es) => { seen = es[0].isIntersecting; run(); }, { threshold: 0.5 }).observe(track);
   });
 </script>

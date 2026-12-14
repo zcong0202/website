@@ -1,0 +1,17 @@
+---
+// Project summary at the top of every project page: under the opening image, before the section line
+// (user 2026-12-14 "合并成一段 放在B前面 主图下面 开头就是project summary 每个项目都一样").
+// Text as in the book (stories.js summary); the book's paragraphs run together as one paragraph.
+const { summary, kicker } = Astro.props;   // kicker: the 'B · Section · Year' line, shown above the summary
+---
+<div class="story story--top">
+  <section class="story__summary">
+    {kicker && <p class="story__section">{kicker}</p>}
+    <p class="story__kicker">Project summary</p>
+    {summary.h && <h2>{summary.h}</h2>}
+    {summary.quote && (
+      <blockquote>{summary.quote[0]}<footer>— {summary.quote[1]}<cite>{summary.quote[2]}</cite></footer></blockquote>
+    )}
+    <div class="story__sumtext"><p>{summary.paras.join(' ')}</p></div>
+  </section>
+</div>

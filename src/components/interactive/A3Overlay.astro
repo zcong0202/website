@@ -1,0 +1,105 @@
+---
+// Panda Window 2.2: in each frame the maps lie exactly on top of one another (registered to one site outline,
+// tools/panda_interactive/register_maps.py), building up layer by layer until the selected area shows; then it loops.
+// Habitat maps on the left, building-land maps in the middle, the park framework on the right
+// (user 2026-12-14 "一层层完全匹配的overlay, 循环显示出来最后的选出来区域"). Map titles as in the book figure.
+const B = '/projects/panda-window/interactive/';
+const piles = [
+  [['elevation', 'Elevation analysis'], ['slope', 'Slope analysis'], ['planting', 'Planting analysis'], ['suitability', 'Suitability analysis']],
+  [['homestead', 'Villagers’ homestead range'], ['farmland', 'Basic farmland range'], ['roads', 'Original road network'], ['construction', 'Suitable construction land']],
+];
+---
+<div class="a3o" data-a3o>
+  {piles.map((p) => (
+    <div class="a3o__col" data-pile>
+      <p class="a3o__head" data-step><button type="button">{p[0][1]}</button></p>
+      <div class="a3o__frame">
+        {p.map(([f, t], i) => (
+          <img class={i === 3 ? 'a3o__res' : 'a3o__in'} src={`${B}reg-${f}.jpg`} alt={t} loading="lazy" decoding="async" data-i={i} />
+        ))}
+      </div>
+      <ol class="a3o__steps">
+        {p.slice(1).map(([, t], i) => (
+          <li data-step><button type="button">{i === 2 ? '= ' : '+ '}{t}</button></li>
+        ))}
+      </ol>
+    </div>
+  ))}
+  <figure class="a3o__fw">
+    <span class="a3o__head" aria-hidden="true"></span>
+    <img src={`${B}framework.jpg`} alt="Park framework: panda, red panda and pheasant houses on the suitable habitat, linked by the main, secondary and tour park roads" loading="lazy" decoding="async" />
+    <figcaption class="a3o__legend">
+      <span><img src={`${B}icon-giant.jpg`} alt="" />Giant panda house</span>
+      <span><img src={`${B}icon-red.jpg`} alt="" />Red panda house</span>
+      <span><img src={`${B}icon-pheasant.jpg`} alt="" />Pheasant house</span>
+      <span><i style="border-color:#16705a"></i>Main park road</span>
+      <span><i style="border-color:#e3a22a"></i>Secondary park road</span>
+      <span><i style="border-color:#e3a22a;border-top-style:dashed"></i>Tour park road</span>
+    </figcaption>
+  </figure>
+</div>
+
+<style>
+  /* one row of maps and one row of text across all three columns (subgrid), so the maps share a band and the text
+     starts on one line, row for row (user 2026-12-14 "文字和图对齐") */
+  .a3o { display: grid; grid-template-columns: 1fr 1fr 1.25fr; grid-template-rows: auto auto auto; gap: .5rem 2.5rem; align-items: start; }
+  /* the first map's title sits above the maps; the three steps under them run row for row with the legend's three rows
+     (user 2026-12-14 "移到图顶上 下面三行就可以对齐 行距缩小") */
+  .a3o__col, .a3o__fw { grid-row: span 3; display: grid; grid-template-rows: subgrid; }
+  .a3o__frame { position: relative; aspect-ratio: 1400 / 1112; }
+  .a3o__frame img { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: multiply; opacity: 0; transition: opacity .6s ease; }
+  /* inputs build up on top of each other; the earlier ones stay, a little faded, under the newest */
+  .a3o__frame img.on { opacity: .55; }
+  .a3o__frame img.top { opacity: 1; }
+  .a3o__steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+  .a3o__steps button { padding: 0; border: 0; background: none; font: inherit; font-size: .875rem; line-height: 1.4; text-align: left; color: var(--muted); cursor: pointer; transition: color .3s; }
+  .a3o__steps li.on button { color: var(--text); }
+  .a3o__steps li.top button { color: var(--text); font-weight: 700; }
+  .a3o__fw { margin: 0; }
+  /* the framework takes the band's height from the two piles (adds no height itself) and fits inside it */
+  .a3o__fw > img { display: block; width: 100%; height: 0; min-height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+  .a3o__legend { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 0 2rem; margin: 0; font-size: .875rem; line-height: 1.4; color: var(--muted); }
+  .a3o__legend span { display: flex; align-items: center; gap: .5rem; }
+  /* steps and legend share one row pitch, so their lines run across the three columns */
+  .a3o__head { margin: 0; font-size: .875rem; line-height: 1.4; }
+  .a3o__head button { padding: 0; border: 0; background: none; font: inherit; color: var(--muted); cursor: pointer; transition: color .3s; }
+  .a3o__head.on button { color: var(--text); }
+  .a3o__head.top button { color: var(--text); font-weight: 700; }
+  .a3o__steps li, .a3o__legend span { margin: 0; display: flex; align-items: center; height: 1.6rem; }
+  .a3o__legend img { width: 1.1em; height: 1.1em; object-fit: contain; mix-blend-mode: multiply; }
+  .a3o__legend i { display: inline-block; width: 1.1rem; border-top: 2px solid; }
+  @media (max-width: 760px) {
+    .a3o { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto; gap: .5rem 1rem; }
+    .a3o__fw { grid-column: 1 / -1; grid-row: 4; display: block; margin-top: 1.25rem; }
+    .a3o__fw > .a3o__head { display: none; }
+    .a3o__fw > img { height: auto; min-height: 0; margin-bottom: .5rem; }
+    .a3o__steps button, .a3o__legend { font-size: .75rem; }
+  }
+</style>
+
+<script>
+  import { STEP, HOLD } from '../../scripts/rhythm';
+  // Both piles step together, 0..3 (3 = the selected area alone): one beat a step (STEP), then again
+  // (user 2026-12-14 "这俩都是左右两个同步切换"). Clicking a title in either pile shows that step in both;
+  // a pick holds 8 s, then the loop carries on from there. Plays even with reduced motion (only fades).
+  document.querySelectorAll<HTMLElement>('[data-a3o]').forEach((root) => {
+    const piles = [...root.querySelectorAll<HTMLElement>('[data-pile]')].map((p) => [
+      [...p.querySelectorAll<HTMLElement>('img')], [...p.querySelectorAll<HTMLElement>('[data-step]')]]);
+    const set = (n: number) => piles.forEach((pile) => pile.forEach((els) => els.forEach((el, i) => {
+      el.classList.toggle('on', n === 3 ? i === 3 : i <= n);
+      el.classList.toggle('top', i === n);
+    })));
+    let n = 0, timer = 0, stopped = false, seen = false, hold = 0;
+    const tick = () => { set(n); timer = window.setTimeout(() => { n = (n + 1) % 4; tick(); }, STEP); };
+    piles.forEach(([, steps]) => steps.forEach((st, i) => st.querySelector('button')!.addEventListener('click', () => {
+      stopped = true; clearTimeout(timer); clearTimeout(hold); n = i; set(i);
+      hold = window.setTimeout(() => { stopped = false; if (seen) { n = (n + 1) % 4; tick(); } }, HOLD);
+    })));
+    set(0);
+    new IntersectionObserver((es) => es.forEach((e) => {
+      clearTimeout(timer);
+      seen = e.isIntersecting;
+      if (e.isIntersecting && !stopped) timer = window.setTimeout(tick, 400);
+    }), { threshold: 0.4 }).observe(root);
+  });
+</script>

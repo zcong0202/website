@@ -1,0 +1,9 @@
+canvas 1400x1112
+elevation: IoU 1.000 scale 1.0000 shift 30.0,30.0
+slope: IoU 0.990 scale 0.9936 shift 29.4,31.2
+planting: IoU 0.990 scale 1.0008 shift 27.6,30.1
+suitability: IoU 0.986 scale 1.0001 shift 25.5,29.1
+homestead: IoU 0.988 scale 1.0056 shift 27.7,27.7
+farmland: IoU 0.980 scale 1.1842 shift 27.8,26.8
+roads: IoU 0.929 scale 1.1466 shift -118.8,-11.2
+construction: IoU 0.975 scale 0.9953 shift 27.9,30.3

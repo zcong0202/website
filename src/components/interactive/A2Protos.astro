@@ -59,6 +59,7 @@ const protos = [
 </figure>
 
 <script>
+  import { STEP, HOLD } from '../../scripts/rhythm';
   document.querySelectorAll<HTMLElement>('.a2p').forEach((fig) => {
     const track = fig.querySelector<HTMLElement>('.a2p__track')!;
     const slides = [...fig.querySelectorAll<HTMLElement>('.a2p__slide')];
@@ -84,6 +85,21 @@ const protos = [
       track.scrollTo({ left: slides[i].offsetLeft - track.offsetLeft, behavior: 'smooth' });
       mark(i);
     };
+    // plays by itself when in view: C → D → E, then back to C (user 2026-12-14 "cde也自动播放");
+    // any click, drag, swipe or key on the figure hands it to the reader for good
+    let timer = 0, hands = false, seen = false, hold = 0; // a pick holds 8 s, then the loop carries on from there (user 2026-12-14 "自动轮换效果没了")
+    const run = () => { clearInterval(timer); if (seen && !hands) timer = window.setInterval(() => go((cur + 1) % slides.length), STEP); };
+    const halt = () => { hands = true; clearInterval(timer); clearTimeout(hold); hold = window.setTimeout(() => { hands = false; run(); }, HOLD); };
+    // scrolling the page past the figure must not count (user 2026-12-14 "自动轮换效果没了"): only a click, a key,
+    // a mouse press or a sideways wheel / swipe on the slides takes over
+    ['pointerdown', 'keydown'].forEach((ev) => fig.addEventListener(ev, (e) => { if (e.type !== 'pointerdown' || (e as PointerEvent).pointerType === 'mouse') halt(); }, { passive: true }));
+    track.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) halt(); }, { passive: true });
+    let tx = 0, ty = 0;
+    track.addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+    track.addEventListener('touchmove', (e) => { if (Math.abs(e.touches[0].clientX - tx) > Math.abs(e.touches[0].clientY - ty) + 8) halt(); }, { passive: true });
+    new IntersectionObserver((es) => es.forEach((e) => {
+      seen = e.isIntersecting; run();
+    }), { threshold: 0.5 }).observe(track);   // the whole figure (map + slides) is taller than a screen
     tabs.forEach((t, i) => t.addEventListener('click', () => go(i)));
     pins.forEach((t, i) => t.addEventListener('click', () => go(i)));
     ticks.forEach((t, i) => t.addEventListener('click', () => go(i)));

@@ -25,8 +25,10 @@ export const stories = {
       },
     ],
     summary: {
+      // heading and first sentence as in the book (user 2026-12-14 "主标题和内容要跟作品集一模一样"; supersedes the 12-11 omission of "older shoreline")
+      h: 'Under the streets, an older shoreline',
       paras: [
-        'Porous City reads this buried ground through well logs, early twentieth-century soil records and public data.',
+        'In parts of South Chicago, the sand of that shoreline still lies beneath the pavement, out of reach of much of the rain. Porous City reads this buried ground through well logs, early twentieth-century soil records and public data.',
         'Geology becomes code, code becomes map and section, and the city narrows to a test plot. Between the scientist’s record and the designer’s line, the drawing asks where water might find its way back into the ground.',
       ],
     },
@@ -52,7 +54,7 @@ export const stories = {
           { h3: 'Layer the wall', p: 'Keep the wall, walk along it, link it to the city and add uses at key points.' },
           { embed: true },
           { h3: 'Open one segment at a time', p: 'Each segment follows the same four steps: wall, form, ecology, then access.' },
-          { ...f('rethinking-fortification', 'one-segment', 'Four steps at one wall segment: start from the wall, interpret its form, add ecology, open access'), cap: 'Four steps at one wall segment.' },
+          { ...f('rethinking-fortification', 'one-segment', 'Four steps at one wall segment: start from the wall, interpret its form, add ecology, open access'), seq: [0.24, 0.491, 0.742], cap: 'Four steps at one wall segment.' },
         ],
       },
       {
@@ -74,8 +76,8 @@ export const stories = {
       {
         h: 'Four layers, one view',
         figs: [
-          { ...f('panda-window', 'four-layers', 'Aerial view of the park with landscape features, panda gardens, planting and water labelled A–J, the cable car, panda village and main park road'), cap: 'Aerial view: landscape features, panda gardens, planting and water, A–J, with the cable car, panda village and main park road.' },
-          { ...f('panda-window', 'layer-plans', 'Letters A–J tie the four layer plans to the view: water, planting, panda gardens and landscape features'), cap: 'Letters A–J tie the four layer plans to the view.' },
+          // one layer's labels at a time on the aerial; the layer plans below pick a layer (A3Layers; user 2026-12-14)
+          { embed: true, cap: 'Aerial view, one layer at a time: water, planting, panda gardens and landscape features. Letters A–J tie the four layer plans to the view.' },
         ],
       },
       {
@@ -90,9 +92,11 @@ export const stories = {
             { ...f('panda-window', 'umbrella', 'A 4 km² panda umbrella covers forest succession from weeds to hardwood; facility groups sit 100 m apart'), cap: 'Panda as an umbrella species: a 4 km² umbrella covers forest succession from weeds to hardwood; facility groups sit 100 m apart.' },
           ] },
           { h3: 'Overlay and place', p: 'Habitat maps show where animals can live; land maps keep building on former homesteads. Panda houses sit where both maps agree, linked by one main park road.' },
-          { ...f('panda-window', 'suitability', 'Habitat maps and building-land maps overlay to define the park layout'), cap: 'Habitat maps and building-land maps overlay to define the park layout.' },
+          // the maps stack up one by one, then the two results merge into the framework (A3Overlay; user 2026-12-14)
+          { embed: 2, cap: 'Habitat maps and building-land maps overlay to define the park layout.' },
           { h3: 'Restore', p: 'Two restoration zones bring back canopy in 15–30 years instead of 50–150.' },
-          { ...f('panda-window', 'restore-forest', 'Sections at year 0, 5 and 15; forest hubs and a stream corridor seed two restoration zones'), cap: 'Sections at year 0, 5 and 15; forest hubs and a stream corridor seed two restoration zones.' },
+          // each section steps through year 0, 5 and 15 in one place (A3Restore; user 2026-12-14)
+          { embed: 3, cap: 'Sections at year 0, 5 and 15; forest hubs and a stream corridor seed two restoration zones.' },
         ],
       },
       {
@@ -149,14 +153,14 @@ export const stories = {
   },
 
   'galaxy-gate': {
+    // the form-study animation the book's four frames come from (merge.mp4; user 2026-12-11), right under the summary
+    // with no heading or sentence (user 2026-12-14 "文字不要了动画移动到project summary下面")
+    top: { video: '/projects/galaxy-gate/video/form-study.mp4', poster: '/projects/galaxy-gate/video/form-study.jpg', alt: 'Form-study animation: one ring, rotated copies, axis tilted, ring knot' },
     steps: [
       {
         h: 'From ring rule to steel and skin',
         lead: ['At the park end of a footbridge on the Guangzhou waterfront, the gate takes its form from a galaxy’s turning swirl. One ring geometry sets the form, the steel frame and the panel module together. A stainless-steel concept became a copper-toned ring system; a copper tone was chosen over anodized aluminum.'],
         figs: [
-          { h3: 'From swirl to ring', p: 'A spiral sketch and a galaxy image set the theme; one ring, copied around an axis and then tilted, turned the swirl into an arch.' },
-          // the form-study animation the book's four frames come from (merge.mp4; user 2026-12-11)
-          { video: '/projects/galaxy-gate/video/form-study.mp4', poster: '/projects/galaxy-gate/video/form-study.jpg', alt: 'Form-study animation: one ring, rotated copies, axis tilted, ring knot', cap: 'One ring · Rotated copies · Axis tilted · Ring knot' },
           f('galaxy-gate', 'ring-rule', 'Ring rule: one ring, inclined and turned in 15° steps around the landing'),
           { h3: 'Structure', p: 'Fifteen ring beams, 200 × 300 mm, run into the ground; the rings were cut into steel segments that could be built.' },
           f('galaxy-gate', 'steel-skin-top', 'Steel and skin: ring beams, brackets, skin panels'),
@@ -229,6 +233,7 @@ export const stories = {
   },
 
   'katsura': {
+    start: 2,   // section 1 is the KatsuraRebuild component above the story (user 2026-12-14)
     steps: [
       {
         h: 'A second reading',
